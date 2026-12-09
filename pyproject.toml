@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "headroom-media"
+version = "0.1.0"
+description = "Prefix-cache-preserving OSS media layer and content-free beacon telemetry for Headroom"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "Pillow>=10.1",
+]
+
+[project.optional-dependencies]
+video = ["av>=16"]
+proxy = ["fastapi>=0.115", "anyio>=4"]
+test = ["pytest>=8", "fastapi>=0.115", "httpx>=0.27", "av>=16"]
+
+[project.entry-points."headroom.proxy_extension"]
+media = "headroom_media.extension:install"
+
+[project.scripts]
+headroom-media = "headroom_media.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["headroom_media"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
