@@ -25,7 +25,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 DUPLICATE_NOTE = "[Duplicate image omitted; identical to earlier image]"
 DUPLICATE_PDF_NOTE = "[Duplicate PDF document omitted; identical to earlier document]"
@@ -117,7 +117,12 @@ def _decode_b64_image(b64_data: str) -> bytes | None:
 def _image_dimensions(raw: bytes) -> tuple[int, int] | None:
     try:
         with Image.open(io.BytesIO(raw)) as img:
-            return img.size
+            w, h = img.size
+            # Account for EXIF 90/270-degree orientation tags without decoding full pixel data.
+            exif = img.getexif()
+            if exif and exif.get(274) in (5, 6, 7, 8):
+                return (h, w)
+            return (w, h)
     except Exception:
         return None
 
@@ -130,7 +135,13 @@ def _downscale_image(
     """Downscale ``raw`` if ``max(w, h) > max_edge`` using LANCZOS. Never upscales."""
     try:
         with Image.open(io.BytesIO(raw)) as img:
-            orig_w, orig_h = img.size
+            # Never corrupt animated GIF/WebP/APNG frames into a single static frame.
+            if getattr(img, "is_animated", False) or getattr(img, "n_frames", 1) > 1:
+                return None
+
+            fmt = (img.format or "").upper()
+            transposed = ImageOps.exif_transpose(img)
+            orig_w, orig_h = transposed.size
             longest = max(orig_w, orig_h)
             if longest <= max_edge:
                 return None
@@ -138,9 +149,8 @@ def _downscale_image(
             scale = max_edge / float(longest)
             new_w = max(1, round(orig_w * scale))
             new_h = max(1, round(orig_h * scale))
-            resized = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            resized = transposed.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
-            fmt = (img.format or "").upper()
             out_mime = mime_type.lower().strip()
             buf = io.BytesIO()
 
@@ -150,6 +160,9 @@ def _downscale_image(
             elif fmt == "WEBP" or out_mime == "image/webp":
                 resized.save(buf, format="WEBP", quality=85)
                 out_mime = "image/webp"
+            elif fmt == "GIF" or out_mime == "image/gif":
+                resized.save(buf, format="GIF", optimize=True)
+                out_mime = "image/gif"
             else:
                 if resized.mode not in ("RGB", "L"):
                     resized = resized.convert("RGB")

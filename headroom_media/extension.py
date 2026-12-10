@@ -121,10 +121,14 @@ def _replace_content_length(
     headers: list[tuple[bytes, bytes]],
     new_length: int,
 ) -> list[tuple[bytes, bytes]]:
+    """Set ``content-length`` and strip any conflicting ``transfer-encoding``."""
     updated: list[tuple[bytes, bytes]] = []
     replaced = False
     for k, v in headers:
-        if k.lower() == b"content-length":
+        kl = k.lower()
+        if kl == b"transfer-encoding":
+            continue
+        if kl == b"content-length":
             updated.append((k, str(new_length).encode("ascii")))
             replaced = True
         else:
@@ -132,6 +136,15 @@ def _replace_content_length(
     if not replaced:
         updated.append((b"content-length", str(new_length).encode("ascii")))
     return updated
+
+
+def _has_non_identity_encoding(headers: list[tuple[bytes, bytes]]) -> bool:
+    for k, v in headers:
+        if k.lower() == b"content-encoding":
+            val = v.decode("latin-1", errors="ignore").strip().lower()
+            if val and val != "identity":
+                return True
+    return False
 
 
 class MediaGuardMiddleware:
@@ -147,7 +160,8 @@ class MediaGuardMiddleware:
             return
 
         route = _classify_route(scope.get("path", ""))
-        if route is None or _is_bypass_requested(list(scope.get("headers", []))):
+        req_headers = list(scope.get("headers", []))
+        if route is None or _is_bypass_requested(req_headers) or _has_non_identity_encoding(req_headers):
             await self.app(scope, receive, send)
             return
 

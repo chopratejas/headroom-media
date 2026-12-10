@@ -781,3 +781,56 @@ def test_pdf_exact_duplicate_dedup_all_providers() -> None:
     opt_g, rep_g = optimize_request_images(gem_req, "gemini")
     assert rep_g is not None and rep_g.exact_duplicates_removed == 1
     assert opt_g["contents"][2]["parts"][0] == {"text": DUPLICATE_PDF_NOTE}
+
+
+def test_exif_orientation_animated_gif_and_chunked_gzip_safety() -> None:
+    from headroom_media.extension import _replace_content_length
+
+    # 1. EXIF Orientation=6 (90 deg CW): 2400x1200 stored raw displays as 1200x2400 portrait!
+    buf = io.BytesIO()
+    im = Image.new("RGB", (2400, 1200), (120, 40, 200))
+    exif = im.getexif()
+    exif[274] = 6  # Rotate 90 CW
+    im.save(buf, format="JPEG", exif=exif.tobytes())
+    exif_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    req_exif = {
+        "model": "claude-sonnet-5-5",
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": exif_b64}}],
+            }
+        ],
+    }
+    opt_e, rep_e = optimize_request_images(req_exif, "anthropic")
+    assert rep_e is not None and rep_e.oversized_resized == 1
+    out_w, out_h = _decode_dims(opt_e["messages"][0]["content"][0]["source"]["data"])
+    assert out_h == 1568 and out_w < out_h  # Portrait orientation preserved!
+
+    # 2. Animated GIF >1568px must NOT be corrupted into a static JPEG
+    gif_buf = io.BytesIO()
+    f1 = Image.new("P", (1800, 900), 1)
+    f2 = Image.new("P", (1800, 900), 2)
+    f1.save(gif_buf, format="GIF", save_all=True, append_images=[f2], duration=100, loop=0)
+    gif_b64 = base64.b64encode(gif_buf.getvalue()).decode("ascii")
+    req_gif = {
+        "model": "claude-sonnet-5-5",
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/gif", "data": gif_b64}}],
+            }
+        ],
+    }
+    opt_gif, rep_gif = optimize_request_images(req_gif, "anthropic")
+    assert rep_gif is not None and rep_gif.oversized_resized == 0
+    assert opt_gif is req_gif
+
+    # 3. Transfer-Encoding: chunked is stripped when Content-Length is updated
+    hdrs = _replace_content_length(
+        [(b"host", b"example.com"), (b"transfer-encoding", b"chunked")],
+        42,
+    )
+    keys = [k.lower() for k, _ in hdrs]
+    assert b"transfer-encoding" not in keys
+    assert (b"content-length", b"42") in hdrs
