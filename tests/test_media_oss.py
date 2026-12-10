@@ -656,3 +656,80 @@ def test_headroom_046_savings_attribution_contract() -> None:
     assert recorded["rows"][0]["tokens"] > 0
     assert recorded["rows"][0]["realized"] is True
     assert "ext:headroom_media" in recorded["timings"]
+
+
+def test_pdf_exact_duplicate_dedup_all_providers() -> None:
+    from headroom_media.image_opt import DUPLICATE_PDF_NOTE
+
+    fake_pdf = b"%PDF-1.4\n1 0 obj<< /Type /Page >>endobj\n2 0 obj<< /Type /Page >>endobj\n%%EOF"
+    pdf_b64 = base64.b64encode(fake_pdf).decode("ascii")
+
+    # 1. Anthropic / Claude Code (document block, preserves cache_control on turn 0)
+    ant_req = {
+        "model": "claude-sonnet-5-5",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "document",
+                        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_b64},
+                        "cache_control": {"type": "ephemeral"},
+                    }
+                ],
+            },
+            {"role": "assistant", "content": [{"type": "text", "text": "Read it."}]},
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "document",
+                        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_b64},
+                    }
+                ],
+            },
+        ],
+    }
+    opt_a, rep_a = optimize_request_images(ant_req, "anthropic")
+    assert rep_a is not None
+    assert rep_a.exact_duplicates_removed == 1
+    assert rep_a.tokens_saved == 3000  # 2 pages * 1500 tok/page
+    assert opt_a["messages"][0] == ant_req["messages"][0]
+    assert opt_a["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_PDF_NOTE}
+
+    # 2. OpenAI Chat (type="file")
+    oai_req = {
+        "model": "gpt-5.6-sol",
+        "messages": [
+            {"role": "user", "content": [{"type": "file", "file": {"file_data": f"data:application/pdf;base64,{pdf_b64}"}}]},
+            {"role": "assistant", "content": "OK"},
+            {"role": "user", "content": [{"type": "file", "file": {"file_data": f"data:application/pdf;base64,{pdf_b64}"}}]},
+        ],
+    }
+    opt_o, rep_o = optimize_request_images(oai_req, "openai")
+    assert rep_o is not None and rep_o.exact_duplicates_removed == 1
+    assert opt_o["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_PDF_NOTE}
+
+    # 3. Codex CLI / OpenAI Responses (type="input_file")
+    resp_req = {
+        "model": "gpt-5.6-sol",
+        "input": [
+            {"role": "user", "content": [{"type": "input_file", "file_data": f"data:application/pdf;base64,{pdf_b64}"}]},
+            {"role": "user", "content": [{"type": "input_file", "file_data": f"data:application/pdf;base64,{pdf_b64}"}]},
+        ],
+    }
+    opt_r, rep_r = optimize_request_images(resp_req, "responses")
+    assert rep_r is not None and rep_r.exact_duplicates_removed == 1
+    assert opt_r["input"][1]["content"][0] == {"type": "input_text", "text": DUPLICATE_PDF_NOTE}
+
+    # 4. Gemini CLI (inlineData application/pdf)
+    gem_req = {
+        "contents": [
+            {"role": "user", "parts": [{"inlineData": {"mimeType": "application/pdf", "data": pdf_b64}}]},
+            {"role": "model", "parts": [{"text": "Got it."}]},
+            {"role": "user", "parts": [{"inlineData": {"mimeType": "application/pdf", "data": pdf_b64}}]},
+        ]
+    }
+    opt_g, rep_g = optimize_request_images(gem_req, "gemini")
+    assert rep_g is not None and rep_g.exact_duplicates_removed == 1
+    assert opt_g["contents"][2]["parts"][0] == {"text": DUPLICATE_PDF_NOTE}

@@ -21,12 +21,21 @@ import base64
 import hashlib
 import io
 import math
+import re
 from dataclasses import dataclass
 from typing import Any
 
 from PIL import Image
 
 DUPLICATE_NOTE = "[Duplicate image omitted; identical to earlier image]"
+DUPLICATE_PDF_NOTE = "[Duplicate PDF document omitted; identical to earlier document]"
+_PDF_PAGE_RE = re.compile(rb"/Type\s*/Page\b(?!s)")
+_PDF_TOKENS_PER_PAGE: dict[str, int] = {
+    "anthropic": 1500,
+    "openai": 1200,
+    "responses": 1200,
+    "gemini": 258,
+}
 
 PROVIDER_MAX_EDGE: dict[str, int] = {
     "anthropic": 1568,
@@ -216,20 +225,86 @@ def _extract_block_image(
     return None
 
 
-def _make_duplicate_block(block: dict[str, Any], provider: str) -> dict[str, Any]:
-    """Create a provider-native text replacement block for a duplicate image."""
+def _estimate_pdf_tokens(raw: bytes, provider: str) -> int:
+    """Conservatively estimate token cost of an inline PDF document."""
+    pages = max(1, len(_PDF_PAGE_RE.findall(raw)))
+    per_page = _PDF_TOKENS_PER_PAGE.get(provider.lower().strip(), 1500)
+    return pages * per_page
+
+
+def _parse_pdf_data_url(url: str) -> str | None:
+    """Extract base64 payload from ``data:application/pdf;base64,<payload>``."""
+    if not isinstance(url, str) or not url.startswith("data:"):
+        return None
+    header, sep, payload = url.partition(",")
+    if not sep or ";base64" not in header.lower():
+        return None
+    mime_part = header[5:].split(";", 1)[0].strip().lower()
+    if mime_part != "application/pdf":
+        return None
+    return payload or None
+
+
+def _extract_block_pdf(block: Any, provider: str) -> str | None:
+    """Extract base64 PDF payload from a provider document/file block."""
+    if not isinstance(block, dict):
+        return None
+
     if provider == "anthropic":
-        out: dict[str, Any] = {"type": "text", "text": DUPLICATE_NOTE}
+        if block.get("type") != "document":
+            return None
+        source = block.get("source")
+        if not isinstance(source, dict) or source.get("type") != "base64":
+            return None
+        if str(source.get("media_type", "")).lower().strip() != "application/pdf":
+            return None
+        b64_data = source.get("data")
+        return b64_data if isinstance(b64_data, str) and b64_data else None
+
+    if provider == "openai":
+        if block.get("type") != "file":
+            return None
+        fobj = block.get("file")
+        if not isinstance(fobj, dict):
+            return None
+        return _parse_pdf_data_url(fobj.get("file_data", ""))
+
+    if provider == "responses":
+        if block.get("type") != "input_file":
+            return None
+        return _parse_pdf_data_url(block.get("file_data", ""))
+
+    if provider == "gemini":
+        for key, mime_key in (("inline_data", "mime_type"), ("inlineData", "mimeType")):
+            inline = block.get(key)
+            if isinstance(inline, dict) and str(inline.get(mime_key, "")).lower().strip() == "application/pdf":
+                b64_data = inline.get("data")
+                if isinstance(b64_data, str) and b64_data:
+                    return b64_data
+        return None
+
+    return None
+
+
+def _make_duplicate_block(
+    block: dict[str, Any],
+    provider: str,
+    *,
+    note: str = DUPLICATE_NOTE,
+) -> dict[str, Any]:
+    """Create a provider-native text replacement block for a duplicate image or PDF."""
+    if provider == "anthropic":
+        out: dict[str, Any] = {"type": "text", "text": note}
         if "cache_control" in block:
             out["cache_control"] = block["cache_control"]
         return out
     if provider == "openai":
-        return {"type": "text", "text": DUPLICATE_NOTE}
+        return {"type": "text", "text": note}
     if provider == "responses":
-        return {"type": "input_text", "text": DUPLICATE_NOTE}
+        return {"type": "input_text", "text": note}
     if provider == "gemini":
-        return {"text": DUPLICATE_NOTE}
-    return {"type": "text", "text": DUPLICATE_NOTE}
+        return {"text": note}
+    return {"type": "text", "text": note}
 
 
 def _make_resized_block(
@@ -374,6 +449,7 @@ def optimize_request_images(
     optimized_tokens = 0
 
     seen_hashes: set[str] = set()
+    seen_pdf_hashes: set[str] = set()
     max_edge = PROVIDER_MAX_EDGE[prov]
 
     def _process_block(block: Any, *, allow_duplicate_note: bool = True) -> tuple[Any, bool]:
@@ -418,6 +494,23 @@ def optimize_request_images(
                         return new_block, True
                     return block, False
 
+        # Exact-duplicate inline PDF deduplication across turns (first copy stays untouched).
+        pdf_b64 = _extract_block_pdf(block, prov)
+        if pdf_b64 is not None:
+            raw_pdf = _decode_b64_image(pdf_b64)
+            if raw_pdf is None:
+                return block, False
+            images_seen += 1
+            pdf_tok = _estimate_pdf_tokens(raw_pdf, prov)
+            baseline_tokens += pdf_tok
+            pdf_digest = hashlib.sha256(raw_pdf).hexdigest()
+            if allow_duplicate_note and pdf_digest in seen_pdf_hashes:
+                exact_duplicates_removed += 1
+                return _make_duplicate_block(block, prov, note=DUPLICATE_PDF_NOTE), True
+            seen_pdf_hashes.add(pdf_digest)
+            optimized_tokens += pdf_tok
+            return block, False
+
         extracted = _extract_block_image(block, prov)
         if extracted is None:
             return block, False
@@ -460,7 +553,18 @@ def optimize_request_images(
 
         # Non-user/tool turns (assistant/model/system) are scanned read-only.
         if not _is_optimizable_turn(turn, prov):
+            nonlocal images_seen, baseline_tokens, optimized_tokens
             for block in _iter_turn_blocks_readonly(turn, prov):
+                pdf_b64 = _extract_block_pdf(block, prov)
+                if pdf_b64 is not None:
+                    raw_pdf = _decode_b64_image(pdf_b64)
+                    if raw_pdf is not None:
+                        images_seen += 1
+                        seen_pdf_hashes.add(hashlib.sha256(raw_pdf).hexdigest())
+                        pdf_tok = _estimate_pdf_tokens(raw_pdf, prov)
+                        baseline_tokens += pdf_tok
+                        optimized_tokens += pdf_tok
+                    continue
                 extracted = _extract_block_image(block, prov)
                 if extracted is None:
                     continue
@@ -471,7 +575,6 @@ def optimize_request_images(
                 dims = _image_dimensions(raw)
                 if dims is None:
                     continue
-                nonlocal images_seen, baseline_tokens, optimized_tokens
                 images_seen += 1
                 seen_hashes.add(hashlib.sha256(raw).hexdigest())
                 tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail)
