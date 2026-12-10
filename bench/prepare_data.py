@@ -91,12 +91,21 @@ def prepare_mind2web(num_sessions: int = 3, steps_per_session: int = 4) -> None:
         img_name = f"{ann_id}_{len(bucket)}.png"
         img_path = out_dir / img_name
         img.save(img_path, format="PNG")
+        w, h = img.size
+        action_reprs = item.get("action_reprs") or []
+        t_idx = int(item.get("target_action_index", len(bucket)) or 0)
+        target_repr = (
+            str(action_reprs[t_idx])
+            if isinstance(action_reprs, list) and 0 <= t_idx < len(action_reprs)
+            else str(item.get("target_action_reprs") or f"action_{len(bucket)}")
+        )
         bucket.append({
             "action_uid": str(item.get("action_uid", len(bucket))),
             "website": str(item.get("website", "")),
             "confirmed_task": str(item.get("confirmed_task", "")),
-            "pos_candidates": list(item.get("pos_candidates", [])),
-            "neg_candidates": list(item.get("neg_candidates", []))[:3],
+            "target_action_reprs": target_repr,
+            "width": w,
+            "height": h,
             "image_path": str(img_path),
         })
         ready = [k for k, v in grouped.items() if len(v) >= steps_per_session]
@@ -104,15 +113,15 @@ def prepare_mind2web(num_sessions: int = 3, steps_per_session: int = 4) -> None:
             break
 
     sessions = []
-    for s_idx, (ann_id, steps) in enumerate(
+    for s_idx, (ann_id, turns) in enumerate(
         [(k, v) for k, v in grouped.items() if len(v) >= steps_per_session][:num_sessions]
     ):
         sessions.append({
             "session_id": f"session_{s_idx}",
             "annotation_id": ann_id,
-            "website": steps[0]["website"],
-            "confirmed_task": steps[0]["confirmed_task"],
-            "steps": steps,
+            "website": turns[0]["website"],
+            "confirmed_task": turns[0]["confirmed_task"],
+            "turns": turns,
         })
     (out_dir / "manifest.json").write_text(json.dumps(sessions, indent=2), encoding="utf-8")
     print(f"Prepared {len(sessions)} Mind2Web sessions in {out_dir}")

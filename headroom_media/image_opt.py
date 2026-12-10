@@ -115,14 +115,10 @@ def _decode_b64_image(b64_data: str) -> bytes | None:
 
 
 def _image_dimensions(raw: bytes) -> tuple[int, int] | None:
+    """Header-only dimension lookup (never decodes PNG pixels via getexif())."""
     try:
         with Image.open(io.BytesIO(raw)) as img:
-            w, h = img.size
-            # Account for EXIF 90/270-degree orientation tags without decoding full pixel data.
-            exif = img.getexif()
-            if exif and exif.get(274) in (5, 6, 7, 8):
-                return (h, w)
-            return (w, h)
+            return img.size
     except Exception:
         return None
 
@@ -297,6 +293,52 @@ def _extract_block_pdf(block: Any, provider: str) -> str | None:
         return None
 
     return None
+
+
+def _pdf_dedup_key(block: dict[str, Any], raw_pdf: bytes, provider: str) -> str:
+    """Build a dedup key combining PDF bytes + provider-specific semantic settings."""
+    digest = hashlib.sha256(raw_pdf).hexdigest()
+    if provider == "anthropic":
+        title = block.get("title") or ""
+        context = block.get("context") or ""
+        citations = block.get("citations")
+        cit_enabled = bool(isinstance(citations, dict) and citations.get("enabled"))
+        return f"{digest}|t={title}|c={context}|cit={int(cit_enabled)}"
+    if provider == "responses":
+        detail = str(block.get("detail", "auto")).lower().strip()
+        filename = str(block.get("filename", ""))
+        return f"{digest}|d={detail}|f={filename}"
+    if provider == "openai":
+        fobj = block.get("file") if isinstance(block.get("file"), dict) else {}
+        filename = str(fobj.get("filename", ""))
+        return f"{digest}|f={filename}"
+    return digest
+
+
+def _make_duplicate_pdf_block(block: dict[str, Any], provider: str) -> dict[str, Any]:
+    """Create a replacement block for a duplicate PDF.
+
+    For Anthropic, replaces with a tiny ``type="document"`` plain-text source
+    so Anthropic's ``document_index`` numbering stays 100% aligned even when
+    citations are enabled on other documents in the request.
+    """
+    if provider == "anthropic":
+        out: dict[str, Any] = {
+            "type": "document",
+            "source": {
+                "type": "text",
+                "media_type": "text/plain",
+                "data": DUPLICATE_PDF_NOTE,
+            },
+        }
+        if "title" in block:
+            out["title"] = block["title"]
+        if "context" in block:
+            out["context"] = block["context"]
+        if "cache_control" in block:
+            out["cache_control"] = block["cache_control"]
+        return out
+    return _make_duplicate_block(block, provider, note=DUPLICATE_PDF_NOTE)
 
 
 def _make_duplicate_block(
@@ -517,11 +559,11 @@ def optimize_request_images(
             images_seen += 1
             pdf_tok = _estimate_pdf_tokens(raw_pdf, prov)
             baseline_tokens += pdf_tok
-            pdf_digest = hashlib.sha256(raw_pdf).hexdigest()
-            if allow_duplicate_note and pdf_digest in seen_pdf_hashes:
+            pdf_key = _pdf_dedup_key(block, raw_pdf, prov)
+            if allow_duplicate_note and pdf_key in seen_pdf_hashes:
                 exact_duplicates_removed += 1
-                return _make_duplicate_block(block, prov, note=DUPLICATE_PDF_NOTE), True
-            seen_pdf_hashes.add(pdf_digest)
+                return _make_duplicate_pdf_block(block, prov), True
+            seen_pdf_hashes.add(pdf_key)
             optimized_tokens += pdf_tok
             return block, False
 
@@ -574,7 +616,7 @@ def optimize_request_images(
                     raw_pdf = _decode_b64_image(pdf_b64)
                     if raw_pdf is not None:
                         images_seen += 1
-                        seen_pdf_hashes.add(hashlib.sha256(raw_pdf).hexdigest())
+                        seen_pdf_hashes.add(_pdf_dedup_key(block, raw_pdf, prov))
                         pdf_tok = _estimate_pdf_tokens(raw_pdf, prov)
                         baseline_tokens += pdf_tok
                         optimized_tokens += pdf_tok

@@ -743,7 +743,45 @@ def test_pdf_exact_duplicate_dedup_all_providers() -> None:
     assert rep_a.exact_duplicates_removed == 1
     assert rep_a.tokens_saved == 3000  # 2 pages * 1500 tok/page
     assert opt_a["messages"][0] == ant_req["messages"][0]
-    assert opt_a["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_PDF_NOTE}
+    # Keeps type="document" (plain text source) so Anthropic document_index stays aligned!
+    assert opt_a["messages"][2]["content"][0] == {
+        "type": "document",
+        "source": {"type": "text", "media_type": "text/plain", "data": DUPLICATE_PDF_NOTE},
+    }
+
+    # Changing Anthropic document title/context OR Responses detail MUST NOT collapse as duplicate!
+    ant_changed = {
+        "model": "claude-sonnet-5-5",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "document",
+                        "title": "Q1 Report",
+                        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_b64},
+                    },
+                    {
+                        "type": "document",
+                        "title": "Q1 Report (Appendix)",
+                        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_b64},
+                    },
+                ],
+            }
+        ],
+    }
+    _, rep_ac = optimize_request_images(ant_changed, "anthropic")
+    assert rep_ac is not None and rep_ac.exact_duplicates_removed == 0
+
+    resp_detail_change = {
+        "model": "gpt-5.6-sol",
+        "input": [
+            {"role": "user", "content": [{"type": "input_file", "detail": "low", "file_data": f"data:application/pdf;base64,{pdf_b64}"}]},
+            {"role": "user", "content": [{"type": "input_file", "detail": "high", "file_data": f"data:application/pdf;base64,{pdf_b64}"}]},
+        ],
+    }
+    _, rep_rd = optimize_request_images(resp_detail_change, "responses")
+    assert rep_rd is not None and rep_rd.exact_duplicates_removed == 0
 
     # 2. OpenAI Chat (type="file")
     oai_req = {
