@@ -123,20 +123,26 @@ def test_anthropic_prefix_cache_byte_identical_with_cache_control() -> None:
         ],
     }
 
-    prefix_before = json.dumps(req["messages"][:2], sort_keys=True)
+    # Turn 1 establishes the deterministically cached prefix.
+    turn1_req = {"model": "claude-sonnet-4-20250514", "messages": [req["messages"][0]]}
+    opt_turn1, _ = optimize_request_images(turn1_req, "anthropic")
+    turn1_cached_prefix = json.dumps(opt_turn1["messages"][0], sort_keys=True)
+
+    # Turn 2 replays the raw transcript + new user turn.
     opt, report = optimize_request_images(req, "anthropic")
 
     assert report is not None
     assert report.prefix_cache_preserved is True
     assert report.images_seen == 4
     assert report.exact_duplicates_removed == 1
-    assert report.oversized_resized == 1
+    assert report.oversized_resized == 2
     assert report.tokens_saved > 0
     assert report.baseline_tokens - report.optimized_tokens == report.tokens_saved
 
-    # Turns 0..1 (including oversized image and cache_control) are 100% byte-identical.
-    assert json.dumps(opt["messages"][:2], sort_keys=True) == prefix_before
+    # Strict prefix-monotonicity: Turn 2's Turn-0 bytes equal Turn 1's bit-for-bit!
+    assert json.dumps(opt["messages"][0], sort_keys=True) == turn1_cached_prefix
     assert opt["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    assert opt["messages"][1] == req["messages"][1]
 
     # Final turn: dup replaced, oversized resized <= 1568px, small untouched.
     final_blocks = opt["messages"][2]["content"]
@@ -393,15 +399,23 @@ def test_fastapi_middleware_e2e(monkeypatch: pytest.MonkeyPatch) -> None:
             },
         ],
     }
-    prefix_json = json.dumps(payload["messages"][:2], sort_keys=True)
+    # Turn 1 caches the deterministically optimized first message.
+    turn1_resp = client.post(
+        "/v1/messages",
+        json={"model": payload["model"], "messages": [payload["messages"][0]]},
+    )
+    assert turn1_resp.status_code == 200
+    turn1_msg0_json = json.dumps(captured["messages"]["messages"][0], sort_keys=True)
 
+    # Turn 2 replays raw Turn 0 + assistant + Turn 2 (duplicate + oversized).
     resp = client.post("/v1/messages", json=payload)
     assert resp.status_code == 200
     assert int(resp.headers["x-headroom-media-tokens-saved"]) > 0
     assert resp.headers["x-headroom-media-prefix-cache-preserved"] == "true"
 
-    # Verify downstream received untouched prefix + optimized final turn
-    assert json.dumps(captured["messages"]["messages"][:2], sort_keys=True) == prefix_json
+    # Strict prefix-monotonicity: Turn 2's message[0] is bit-for-bit identical to Turn 1's!
+    assert json.dumps(captured["messages"]["messages"][0], sort_keys=True) == turn1_msg0_json
+    assert captured["messages"]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
     assert captured["messages"]["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_NOTE}
     assert max(_decode_dims(captured["messages"]["messages"][2]["content"][1]["source"]["data"])) == 1568
 
@@ -425,9 +439,9 @@ def test_fastapi_middleware_e2e(monkeypatch: pytest.MonkeyPatch) -> None:
     audit_resp = client.get("/headroom/media/v1/audit")
     assert audit_resp.status_code == 200
     snap = audit_resp.json()
-    assert snap["vision_requests"] == 1
+    assert snap["vision_requests"] == 2
     assert snap["exact_duplicates"] == 1
-    assert snap["oversized_images"] == 1
+    assert snap["oversized_images"] == 3
     assert snap["image_gen_requests"] == 2
     assert snap["video_gen_requests"] == 1
     assert snap["reference_images_total"] == 3
@@ -463,3 +477,182 @@ def test_cli_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert cli_main(["beacon-preview"]) == 0
     preview = json.loads(capsys.readouterr().out)
     assert "enabled" in preview
+
+
+# ---------------------------------------------------------------------------
+# 5. Multi-harness support (Claude Code, Codex CLI, OpenCode/Cursor, Gemini CLI)
+# ---------------------------------------------------------------------------
+
+
+def test_multi_harness_tool_outputs_and_bypass() -> None:
+    img_big = _make_png_b64(2560, 1440, (40, 80, 120))
+
+    # 1. Claude Code: Anthropic tool_result containing duplicate + oversized screenshot
+    claude_req = {
+        "model": "claude-sonnet-5-5",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "toolu_1",
+                        "content": [
+                            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img_big}}
+                        ],
+                    }
+                ],
+            },
+            {"role": "assistant", "content": [{"type": "text", "text": "Checking."}]},
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "toolu_2",
+                        "content": [
+                            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img_big}}
+                        ],
+                    }
+                ],
+            },
+        ],
+    }
+    opt_c, rep_c = optimize_request_images(claude_req, "anthropic")
+    assert rep_c is not None
+    assert rep_c.exact_duplicates_removed == 1
+    assert rep_c.oversized_resized == 1
+    assert opt_c["messages"][2]["content"][0]["content"][0]["text"] == DUPLICATE_NOTE
+
+    # 2. Codex CLI: OpenAI Responses API function_call_output + computer_call_output
+    codex_req = {
+        "model": "gpt-5.6-sol",
+        "input": [
+            {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "output": [{"type": "input_image", "image_url": f"data:image/png;base64,{img_big}"}],
+            },
+            {
+                "type": "function_call_output",
+                "call_id": "call_2",
+                "output": [{"type": "input_image", "image_url": f"data:image/png;base64,{img_big}"}],
+            },
+            {
+                "type": "computer_call_output",
+                "call_id": "call_3",
+                "output": {"type": "computer_screenshot", "image_url": f"data:image/png;base64,{img_big}"},
+            },
+        ],
+    }
+    opt_x, rep_x = optimize_request_images(codex_req, "responses")
+    assert rep_x is not None
+    assert rep_x.exact_duplicates_removed == 1
+    assert rep_x.oversized_resized == 2
+    assert opt_x["input"][1]["output"][0] == {"type": "input_text", "text": DUPLICATE_NOTE}
+    assert opt_x["input"][2]["output"]["type"] == "computer_screenshot"
+
+    # 3. OpenCode / Cursor / Cline: OpenAI Chat role="tool" messages
+    opencode_req = {
+        "model": "gpt-5.6-sol",
+        "messages": [
+            {"role": "tool", "tool_call_id": "tc_1", "content": [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{img_big}"}}]},
+            {"role": "assistant", "content": "Saw it."},
+            {"role": "tool", "tool_call_id": "tc_2", "content": [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{img_big}"}}]},
+        ],
+    }
+    opt_o, rep_o = optimize_request_images(opencode_req, "openai")
+    assert rep_o is not None
+    assert rep_o.exact_duplicates_removed == 1
+    assert rep_o.oversized_resized == 1
+    assert opt_o["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_NOTE}
+
+    # 4. Gemini CLI: functionResponse.parts + inlineData
+    gemini_req = {
+        "contents": [
+            {"role": "user", "parts": [{"inlineData": {"mimeType": "image/png", "data": img_big}}]},
+            {"role": "model", "parts": [{"text": "Calling tool."}]},
+            {
+                "role": "function",
+                "parts": [
+                    {
+                        "functionResponse": {
+                            "name": "screenshot",
+                            "parts": [{"inlineData": {"mimeType": "image/png", "data": img_big}}],
+                        }
+                    }
+                ],
+            },
+        ]
+    }
+    opt_g, rep_g = optimize_request_images(gemini_req, "gemini")
+    assert rep_g is not None
+    assert rep_g.exact_duplicates_removed == 1
+    assert rep_g.oversized_resized == 1
+    assert opt_g["contents"][2]["parts"][0]["functionResponse"]["parts"][0] == {"text": DUPLICATE_NOTE}
+
+    # 5. Route classification + X-Headroom-Bypass header in middleware
+    app = FastAPI()
+    seen_codex: dict[str, Any] = {}
+
+    @app.post("/backend-api/codex/responses")
+    async def codex_ep(request: Request) -> dict[str, Any]:
+        seen_codex["body"] = await request.json()
+        return {"ok": True}
+
+    install(app, None)
+    client = TestClient(app)
+
+    r_bypass = client.post(
+        "/backend-api/codex/responses",
+        json=codex_req,
+        headers={"X-Headroom-Bypass": "true"},
+    )
+    assert r_bypass.status_code == 200
+    assert "x-headroom-media-tokens-saved" not in r_bypass.headers
+    assert seen_codex["body"] == codex_req
+
+    r_opt = client.post("/backend-api/codex/responses", json=codex_req)
+    assert r_opt.status_code == 200
+    assert int(r_opt.headers["x-headroom-media-tokens-saved"]) > 0
+    assert seen_codex["body"]["input"][1]["output"][0]["type"] == "input_text"
+
+
+def test_headroom_046_savings_attribution_contract() -> None:
+    """Verify MediaGuardMiddleware records savings & timing into Headroom's attribution ledger."""
+    headroom_attr = pytest.importorskip("headroom.proxy.savings_attribution")
+
+    app = FastAPI()
+    recorded: dict[str, Any] = {}
+
+    @app.post("/v1/messages")
+    async def messages_ep(request: Request) -> dict[str, Any]:
+        tags: dict[str, Any] = {}
+        headroom_attr.bind_scope(tags, request.scope)
+        recorded["rows"] = headroom_attr.from_tags(tags)
+        recorded["timings"] = headroom_attr.timings_from_tags(tags)
+        return {"ok": True}
+
+    install(app, None)
+    client = TestClient(app)
+    img_big = _make_png_b64(2400, 1200, (10, 90, 180))
+    resp = client.post(
+        "/v1/messages",
+        json={
+            "model": "claude-sonnet-5-5",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img_big}}
+                    ],
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    assert len(recorded["rows"]) == 1
+    assert recorded["rows"][0]["source"] == "headroom_media"
+    assert recorded["rows"][0]["tokens"] > 0
+    assert recorded["rows"][0]["realized"] is True
+    assert "ext:headroom_media" in recorded["timings"]

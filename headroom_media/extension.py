@@ -24,21 +24,36 @@ _USD_PER_1M_VISION_TOKENS = 3.0
 
 
 def _classify_route(path: str) -> tuple[str, str] | None:
-    """Classify a proxy path into ``("vision", provider)`` or ``("gen", kind)``."""
+    """Classify a proxy path into ``("vision", provider)`` or ``("gen", kind)``.
+
+    Matches standard and prefixed routes across Claude Code, Codex CLI,
+    Gemini CLI, OpenCode, Cursor, Cline, and gateway proxies.
+    """
     norm = path.rstrip("/")
-    if norm == "/v1/messages" or norm.endswith("/v1/messages"):
+    if norm == "/messages" or norm.endswith("/messages"):
         return ("vision", "anthropic")
-    if norm == "/v1/chat/completions" or norm.endswith("/v1/chat/completions"):
+    if norm == "/chat/completions" or norm.endswith("/chat/completions"):
         return ("vision", "openai")
-    if norm == "/v1/responses" or norm.endswith("/v1/responses"):
+    if norm == "/responses" or norm.endswith("/responses"):
         return ("vision", "responses")
     if norm.endswith(":generateContent") or norm.endswith(":streamGenerateContent"):
         return ("vision", "gemini")
-    if "/v1/images/" in path or norm == "/v1/images":
+    if "/images/" in norm or norm.endswith("/images"):
         return ("gen", "image")
-    if "/v1/videos/" in path or norm == "/v1/videos":
+    if "/videos/" in norm or norm.endswith("/videos"):
         return ("gen", "video")
     return None
+
+
+def _is_bypass_requested(headers: list[tuple[bytes, bytes]]) -> bool:
+    """Honor Headroom bypass headers (matching headroom 0.46.0 ImageCompressionDecision)."""
+    for k, v in headers:
+        kl = k.lower()
+        if kl in (b"x-headroom-bypass", b"x-headroom-skip"):
+            val = v.decode("latin-1", errors="ignore").strip().lower()
+            if val in ("1", "true", "yes", "on", "all", "image", "media"):
+                return True
+    return False
 
 
 def _count_reference_images(payload: dict[str, Any]) -> int:
@@ -130,7 +145,7 @@ class MediaGuardMiddleware:
             return
 
         route = _classify_route(scope.get("path", ""))
-        if route is None:
+        if route is None or _is_bypass_requested(list(scope.get("headers", []))):
             await self.app(scope, receive, send)
             return
 
