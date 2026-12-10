@@ -548,9 +548,12 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     opt_x, rep_x = optimize_request_images(codex_req, "responses")
     assert rep_x is not None
     assert rep_x.exact_duplicates_removed == 1
-    assert rep_x.oversized_resized == 2
+    assert rep_x.oversized_resized == 1
     assert opt_x["input"][1]["output"][0] == {"type": "input_text", "text": DUPLICATE_NOTE}
+    # computer_call_output MUST keep original 2560x1440 dimensions so desktop clicks stay accurate!
     assert opt_x["input"][2]["output"]["type"] == "computer_screenshot"
+    cua_b64 = opt_x["input"][2]["output"]["image_url"].split(",", 1)[1]
+    assert _decode_dims(cua_b64) == (2560, 1440)
 
     # 3. OpenCode / Cursor / Cline: OpenAI Chat role="tool" messages
     opencode_req = {
@@ -567,7 +570,7 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     assert rep_o.oversized_resized == 1
     assert opt_o["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_NOTE}
 
-    # 4. Gemini CLI: functionResponse.parts + inlineData
+    # 4. Gemini CLI: functionResponse.parts MUST stay media-only (downscaled, never text note)
     gemini_req = {
         "contents": [
             {"role": "user", "parts": [{"inlineData": {"mimeType": "image/png", "data": img_big}}]},
@@ -587,11 +590,13 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     }
     opt_g, rep_g = optimize_request_images(gemini_req, "gemini")
     assert rep_g is not None
-    assert rep_g.exact_duplicates_removed == 1
-    assert rep_g.oversized_resized == 1
-    assert opt_g["contents"][2]["parts"][0]["functionResponse"]["parts"][0] == {"text": DUPLICATE_NOTE}
+    assert rep_g.exact_duplicates_removed == 0
+    assert rep_g.oversized_resized == 2
+    fr_part = opt_g["contents"][2]["parts"][0]["functionResponse"]["parts"][0]
+    assert "inlineData" in fr_part and "text" not in fr_part
+    assert max(_decode_dims(fr_part["inlineData"]["data"])) == PROVIDER_MAX_EDGE["gemini"]
 
-    # 5. Route classification + X-Headroom-Bypass header in middleware
+    # 5. Route classification + X-Headroom-Bypass & X-Headroom-Mode: passthrough in middleware
     app = FastAPI()
     seen_codex: dict[str, Any] = {}
 
@@ -603,19 +608,62 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     install(app, None)
     client = TestClient(app)
 
-    r_bypass = client.post(
-        "/backend-api/codex/responses",
-        json=codex_req,
-        headers={"X-Headroom-Bypass": "true"},
-    )
-    assert r_bypass.status_code == 200
-    assert "x-headroom-media-tokens-saved" not in r_bypass.headers
-    assert seen_codex["body"] == codex_req
+    for hdrs in ({"X-Headroom-Bypass": "true"}, {"X-Headroom-Mode": "passthrough"}):
+        r_bypass = client.post("/backend-api/codex/responses", json=codex_req, headers=hdrs)
+        assert r_bypass.status_code == 200
+        assert "x-headroom-media-tokens-saved" not in r_bypass.headers
+        assert seen_codex["body"] == codex_req
 
     r_opt = client.post("/backend-api/codex/responses", json=codex_req)
     assert r_opt.status_code == 200
     assert int(r_opt.headers["x-headroom-media-tokens-saved"]) > 0
     assert seen_codex["body"]["input"][1]["output"][0]["type"] == "input_text"
+
+
+def test_asgi_23_streaming_replay_receive_delegates_disconnect() -> None:
+    """Regression test: after replaying the body, replay_receive delegates to original receive."""
+    import asyncio
+    from headroom_media.audit import MediaAudit
+    from headroom_media.extension import MediaGuardMiddleware
+
+    received_events: list[dict[str, Any]] = []
+
+    async def inner_app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        ev1 = await receive()
+        received_events.append(ev1)
+        # Simulate ASGI 2.3 streaming disconnect monitor calling receive() after body is consumed
+        ev2 = await receive()
+        received_events.append(ev2)
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok", "more_body": False})
+
+    mw = MediaGuardMiddleware(inner_app, MediaAudit())
+    body = json.dumps({"model": "gpt-5.6-sol", "input": []}).encode("utf-8")
+    upstream_events = iter([
+        {"type": "http.request", "body": body, "more_body": False},
+        {"type": "http.disconnect"},
+    ])
+
+    async def fake_receive() -> dict[str, Any]:
+        return next(upstream_events)
+
+    sent: list[dict[str, Any]] = []
+
+    async def fake_send(msg: dict[str, Any]) -> None:
+        sent.append(msg)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "method": "POST",
+        "path": "/backend-api/codex/responses",
+        "headers": [],
+    }
+    asyncio.run(mw(scope, fake_receive, fake_send))
+    assert received_events[0]["type"] == "http.request"
+    assert received_events[0]["more_body"] is False
+    assert received_events[1]["type"] == "http.disconnect"
+    assert sent[0]["status"] == 200
 
 
 def test_headroom_046_savings_attribution_contract() -> None:

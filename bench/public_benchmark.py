@@ -231,25 +231,25 @@ def call_openai(
 # ---------------------------------------------------------------------------
 
 def parse_xy_norm(text: str) -> tuple[float, float] | None:
-    """Parse normalized (x, y) in [0, 1000] from JSON or pair in model text."""
-    # Try JSON object
-    m = re.search(r"\{[^{}]*\}", text, re.DOTALL)
-    if m:
+    """Parse finite normalized (x, y) in [0, 1000] from JSON in model text."""
+    for m in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
         try:
             obj = json.loads(m.group(0))
             if "x" in obj and "y" in obj:
-                return float(obj["x"]), float(obj["y"])
+                x = float(obj["x"])
+                y = float(obj["y"])
+                if math.isfinite(x) and math.isfinite(y) and 0.0 <= x <= 1000.0 and 0.0 <= y <= 1000.0:
+                    return x, y
         except Exception:
-            pass
-    # Fallback regex for x/y
+            continue
+    # Fallback keyed x/y only when finite and within [0, 1000]
     mx = re.search(r'"?x"?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)', text)
     my = re.search(r'"?y"?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)', text)
     if mx and my:
-        return float(mx.group(1)), float(my.group(1))
-    # Fallback (x, y)
-    mp = re.search(r"\(\s*([0-9]+(?:\.[0-9]+)?)\s*,\s*([0-9]+(?:\.[0-9]+)?)\s*\)", text)
-    if mp:
-        return float(mp.group(1)), float(mp.group(2))
+        x = float(mx.group(1))
+        y = float(my.group(1))
+        if math.isfinite(x) and math.isfinite(y) and 0.0 <= x <= 1000.0 and 0.0 <= y <= 1000.0:
+            return x, y
     return None
 
 
@@ -309,7 +309,7 @@ def score_docvqa(pred: str, answers: list[str]) -> dict[str, Any]:
     for ans in answers:
         a = _norm_docvqa(ans)
         a_num = a.lstrip("$").rstrip("%").replace(",", "").strip()
-        if p == a or (p_num and p_num == a_num) or (a and a in p):
+        if p == a or (p_num and p_num == a_num):
             exact = True
             best_anls = 1.0
             break

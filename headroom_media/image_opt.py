@@ -476,6 +476,7 @@ def optimize_request_images(
             return block, False
 
         # Gemini CLI nested functionResponse / function_response multimodal parts.
+        # Gemini FunctionResponsePart only accepts media (inlineData/fileData), never text notes.
         if prov == "gemini":
             for fr_key in ("functionResponse", "function_response"):
                 fr = block.get(fr_key)
@@ -483,7 +484,7 @@ def optimize_request_images(
                     new_parts: list[Any] = []
                     parts_changed = False
                     for sub in fr["parts"]:
-                        new_sub, sub_changed = _process_block(sub)
+                        new_sub, sub_changed = _process_block(sub, allow_duplicate_note=False)
                         new_parts.append(new_sub)
                         parts_changed = parts_changed or sub_changed
                     if parts_changed:
@@ -548,12 +549,12 @@ def optimize_request_images(
         return block, False
 
     def _process_turn(turn: Any) -> tuple[Any, bool]:
+        nonlocal images_seen, baseline_tokens, optimized_tokens
         if not isinstance(turn, dict):
             return turn, False
 
         # Non-user/tool turns (assistant/model/system) are scanned read-only.
         if not _is_optimizable_turn(turn, prov):
-            nonlocal images_seen, baseline_tokens, optimized_tokens
             for block in _iter_turn_blocks_readonly(turn, prov):
                 pdf_b64 = _extract_block_pdf(block, prov)
                 if pdf_b64 is not None:
@@ -598,16 +599,23 @@ def optimize_request_images(
                     return new_turn, True
             return turn, False
 
-        # Codex / OpenAI Responses CUA: computer_call_output (single computer_screenshot dict)
+        # Codex / OpenAI Responses CUA: computer_call_output MUST keep original dimensions
+        # so returned desktop click coordinates remain valid in the client's coordinate space.
         if prov == "responses" and turn.get("type") == "computer_call_output":
             output = turn.get("output")
             if isinstance(output, dict) and output.get("type") == "computer_screenshot":
-                # Keep schema type=computer_screenshot (downscale only, never replace with input_text)
-                new_out, changed = _process_block(output, allow_duplicate_note=False)
-                if changed:
-                    new_turn = dict(turn)
-                    new_turn["output"] = new_out
-                    return new_turn, True
+                extracted = _extract_block_image(output, prov)
+                if extracted is not None:
+                    _, b64_data, detail = extracted
+                    raw = _decode_b64_image(b64_data)
+                    if raw is not None:
+                        dims = _image_dimensions(raw)
+                        if dims is not None:
+                            images_seen += 1
+                            seen_hashes.add(hashlib.sha256(raw).hexdigest())
+                            tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail)
+                            baseline_tokens += tok
+                            optimized_tokens += tok
             return turn, False
 
         content_key = "parts" if prov == "gemini" else "content"

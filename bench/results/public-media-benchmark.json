@@ -145,14 +145,10 @@
               "payload_bytes": 1394558,
               "latency_ms": 6452.4,
               "score": {
-                "parsed": true,
+                "parsed": false,
                 "strict_hit": false,
                 "relaxed_hit": false,
-                "pred_px": [
-                  762.9,
-                  203.0
-                ],
-                "dist_pct_diag": 8.51
+                "pred_px": null
               }
             }
           },
@@ -603,14 +599,10 @@
               "payload_bytes": 1331440,
               "latency_ms": 3108.5,
               "score": {
-                "parsed": true,
+                "parsed": false,
                 "strict_hit": false,
                 "relaxed_hit": false,
-                "pred_px": [
-                  3279.4,
-                  1505.5
-                ],
-                "dist_pct_diag": 26.12
+                "pred_px": null
               }
             }
           },
@@ -759,14 +751,10 @@
               "payload_bytes": 1146911,
               "latency_ms": 1762.1,
               "score": {
-                "parsed": true,
+                "parsed": false,
                 "strict_hit": false,
                 "relaxed_hit": false,
-                "pred_px": [
-                  5498.9,
-                  1585.4
-                ],
-                "dist_pct_diag": 75.42
+                "pred_px": null
               }
             },
             "headroom_media": {

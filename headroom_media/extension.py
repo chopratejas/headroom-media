@@ -46,11 +46,13 @@ def _classify_route(path: str) -> tuple[str, str] | None:
 
 
 def _is_bypass_requested(headers: list[tuple[bytes, bytes]]) -> bool:
-    """Honor Headroom bypass headers (matching headroom 0.46.0 ImageCompressionDecision)."""
+    """Honor Headroom bypass/passthrough headers (matching headroom 0.46.0)."""
     for k, v in headers:
         kl = k.lower()
+        val = v.decode("latin-1", errors="ignore").strip().lower()
+        if kl == b"x-headroom-mode" and val == "passthrough":
+            return True
         if kl in (b"x-headroom-bypass", b"x-headroom-skip"):
-            val = v.decode("latin-1", errors="ignore").strip().lower()
             if val in ("1", "true", "yes", "on", "all", "image", "media"):
                 return True
     return False
@@ -151,6 +153,7 @@ class MediaGuardMiddleware:
 
         # Buffer request body so we can inspect/optimize it safely.
         chunks: list[bytes] = []
+        disconnected_event: dict[str, Any] | None = None
         while True:
             message = await receive()
             if message.get("type") == "http.request":
@@ -160,6 +163,7 @@ class MediaGuardMiddleware:
                 if not message.get("more_body", False):
                     break
             elif message.get("type") == "http.disconnect":
+                disconnected_event = message
                 break
         raw_body = b"".join(chunks)
 
@@ -217,13 +221,21 @@ class MediaGuardMiddleware:
                 extra_headers = []
 
         body_sent = False
+        disconnect_sent = False
 
         async def replay_receive() -> dict[str, Any]:
-            nonlocal body_sent
+            nonlocal body_sent, disconnect_sent
             if not body_sent:
                 body_sent = True
+                if disconnected_event is not None and not out_body:
+                    disconnect_sent = True
+                    return disconnected_event
                 return {"type": "http.request", "body": out_body, "more_body": False}
-            return {"type": "http.request", "body": b"", "more_body": False}
+            if disconnected_event is not None and not disconnect_sent:
+                disconnect_sent = True
+                return disconnected_event
+            # Delegate to original ASGI receive for streaming disconnect monitoring (ASGI 2.3+).
+            return await receive()
 
         async def send_with_headers(message: dict[str, Any]) -> None:
             if extra_headers and message.get("type") == "http.response.start":

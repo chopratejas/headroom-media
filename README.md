@@ -24,7 +24,7 @@
 
 ## Verified Public Benchmarks (Zero Mocks, Live Provider Billing)
 
-Reproducible via [`bench/public_benchmark.py`](bench/public_benchmark.py) with raw results in [`bench/results/public-media-benchmark.json`](bench/results/public-media-benchmark.json).
+Reproducible from a fresh checkout via [`bench/prepare_data.py`](bench/prepare_data.py) + [`bench/public_benchmark.py`](bench/public_benchmark.py) (`python bench/prepare_data.py && python bench/public_benchmark.py`), with raw results in [`bench/results/public-media-benchmark.json`](bench/results/public-media-benchmark.json).
 
 ### 1. Multi-Turn Agent Sessions (`osunlp/Multimodal-Mind2Web`, `claude-sonnet-5-5`, 15 turns)
 | Arm | Billed USD | Cache Write | Cache Read | Warm Cache Hit % | Payload | Avg Latency | Accuracy |
