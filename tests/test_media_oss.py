@@ -692,20 +692,12 @@ def test_headroom_046_savings_attribution_contract() -> None:
 
     install(app, None)
     client = TestClient(app)
-    img_big = _make_png_b64(2400, 1200, (10, 90, 180))
+    img = _make_png_b64(2400, 1200, (10, 90, 180))
+    image_block = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img}}
+    # Savings come from omitting the repeated image (native-ceiling resizes save no billed tokens).
     resp = client.post(
         "/v1/messages",
-        json={
-            "model": "claude-sonnet-5-5",
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img_big}}
-                    ],
-                }
-            ],
-        },
+        json={"model": "claude-sonnet-5-5", "messages": [{"role": "user", "content": [image_block, image_block]}]},
     )
     assert resp.status_code == 200
     assert len(recorded["rows"]) == 1
