@@ -37,7 +37,7 @@ def _max_edge_from_env() -> int | None:
     raw = os.environ.get("HEADROOM_MEDIA_MAX_EDGE", "").strip()
     if not raw:
         return None
-    if not raw.isdigit() or int(raw) < 64:
+    if not (raw.isascii() and raw.isdigit()) or int(raw) < 64:
         log.error(
             "ignoring HEADROOM_MEDIA_MAX_EDGE=%r: expected a pixel count >= 64 such as 1568; "
             "resizing only to each model's native ceiling",

@@ -6,6 +6,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -545,7 +546,7 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
             {
                 "type": "function_call_output",
                 "call_id": "call_2",
-                "output": [{"type": "input_image", "image_url": f"data:image/png;base64,{img_big}"}],
+                "output": [{"type": "input_image", "detail": "high", "image_url": f"data:image/png;base64,{img_big}"}],
             },
             {
                 "type": "computer_call_output",
@@ -1043,5 +1044,49 @@ def test_native_resize_never_sends_a_larger_payload() -> None:
     assert rep is not None and rep.oversized_resized == 0 and opt is req
 
     # The opt-in lossy cap still applies: the caller asked for fewer tokens.
-    capped, rep_capped = optimize_request_images(req, "anthropic", max_edge=1568)
+    _, rep_capped = optimize_request_images(req, "anthropic", max_edge=1568)
     assert rep_capped is not None and rep_capped.oversized_resized == 1 and rep_capped.tokens_saved > 0
+
+
+def test_same_image_at_a_different_openai_detail_is_not_a_duplicate() -> None:
+    img = _make_png_b64(2560, 1600)
+    req = {
+        "model": "gpt-5.6-sol",
+        "input": [
+            {"role": "user", "content": [{"type": "input_image", "detail": "high", "image_url": f"data:image/png;base64,{img}"}]},
+            {"role": "user", "content": [{"type": "input_image", "image_url": f"data:image/png;base64,{img}"}]},
+        ],
+    }
+    opt, rep = optimize_request_images(req, "responses")
+    assert rep is not None and rep.exact_duplicates_removed == 0
+    # The detail-auto copy reaches the model at full resolution.
+    assert opt["input"][1]["content"][0]["image_url"] == f"data:image/png;base64,{img}"
+
+
+def test_duplicate_citation_pdf_keeps_citations_setting() -> None:
+    pdf = base64.b64encode(b"%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n%%EOF").decode("ascii")
+    doc = {
+        "type": "document",
+        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf},
+        "citations": {"enabled": True},
+    }
+    req = {"model": "claude-sonnet-5-5", "messages": [{"role": "user", "content": [doc, dict(doc)]}]}
+    opt, rep = optimize_request_images(req, "anthropic")
+    assert rep is not None and rep.exact_duplicates_removed == 1
+    assert opt["messages"][0]["content"][1]["citations"] == {"enabled": True}
+
+
+def test_image_over_openai_patch_limit_is_resized_even_if_reencode_grows() -> None:
+    # 6000x6000 = 35,344 patches: gpt-5.6 rejects it at detail auto instead of resizing.
+    im = Image.effect_noise((6000, 6000), 64)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=5)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    req = {
+        "model": "gpt-5.6-sol",
+        "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]}],
+    }
+    opt, rep = optimize_request_images(req, "openai")
+    assert rep is not None and rep.oversized_resized == 1
+    out_w, out_h = _decode_dims(opt["messages"][0]["content"][0]["image_url"]["url"].split(",", 1)[1])
+    assert math.ceil(out_w / 32) * math.ceil(out_h / 32) <= 30_000

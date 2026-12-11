@@ -46,6 +46,9 @@ def prepare_screenspot_pro(n: int = 60, seed: int = 0) -> None:
             rng.shuffle(items)
         picked: list[tuple[str, dict[str, Any]]] = []
         apps = sorted(by_app)
+        available = sum(len(items) for items in by_app.values())
+        if not 1 <= n <= available:
+            raise ValueError(f"--screenspot-n must be between 1 and {available}; got {n}")
         depth = 0
         while len(picked) < n:
             for app in apps:

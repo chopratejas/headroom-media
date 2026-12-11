@@ -89,6 +89,10 @@ class Spend:
     def add(self, usd: float) -> None:
         with self._lock:
             self.total_usd += usd
+        self.check()
+
+    def check(self) -> None:
+        """Raise before a paid call once the budget is spent (shared across worker threads)."""
         if self.total_usd > self.budget_usd:
             raise BudgetExceeded(f"live spend ${self.total_usd:.2f} passed --budget-usd {self.budget_usd}")
 
@@ -381,6 +385,7 @@ def _run_single_image_arms(
             sent_b64 = req["messages"][0]["content"][0]["source"]["data"]
             sent_size = orig_size if sent_b64 is b64 else _image_dims_b64(sent_b64)
             processed = fit_size(sent_size[0], sent_size[1], model_target)
+            spend.check()
             res = call_anthropic(client, api_key, req)
             if res["ok"]:
                 spend.add(res["cost_usd"])
@@ -720,6 +725,7 @@ def run_workload_c(client: httpx.Client, api_key: str, spend: Spend) -> dict[str
                     opt_report = rep.__dict__ if rep else None
                     sent_messages = payload["messages"]
 
+                spend.check()
                 res = call_anthropic(client, api_key, payload)
                 if res["ok"]:
                     spend.add(res["cost_usd"])

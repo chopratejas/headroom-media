@@ -207,6 +207,26 @@ def fit_size(width: int, height: int, target: ImageTarget) -> tuple[int, int]:
     return lo, max(round(lo / aspect), 1)
 
 
+# Hard upstream limits: requests beyond these are rejected, not resized.
+_CLAUDE_MAX_DIMENSION_PX = 8000
+_CLAUDE_MAX_IMAGE_B64_BYTES = 10 * 1024 * 1024
+
+
+def _provider_rejects(b64_len: int, dims: tuple[int, int], provider: str) -> bool:
+    """Return True when the provider would reject (not downscale) this image as sent."""
+    w, h = dims
+    if provider == "anthropic":
+        return max(w, h) > _CLAUDE_MAX_DIMENSION_PX or b64_len > _CLAUDE_MAX_IMAGE_B64_BYTES
+    if provider in ("openai", "responses"):
+        return math.ceil(w / _OPENAI_PATCH_PX) * math.ceil(h / _OPENAI_PATCH_PX) > _OPENAI_MAX_PATCHES
+    return False
+
+
+def _image_dedup_key(raw: bytes, detail: str) -> str:
+    """Exact-duplicate key: image bytes plus the requested detail (OpenAI resolution mode)."""
+    return f"{hashlib.sha256(raw).hexdigest()}|{detail}"
+
+
 def estimate_image_tokens(
     width: int,
     height: int,
@@ -490,6 +510,9 @@ def _make_duplicate_pdf_block(block: dict[str, Any], provider: str) -> dict[str,
             out["title"] = block["title"]
         if "context" in block:
             out["context"] = block["context"]
+        # Anthropic requires citations on all documents or none; keep the setting.
+        if "citations" in block:
+            out["citations"] = block["citations"]
         if "cache_control" in block:
             out["cache_control"] = block["cache_control"]
         return out
@@ -743,7 +766,7 @@ def optimize_request_images(
         orig_tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
         baseline_tokens += orig_tok
 
-        digest = hashlib.sha256(raw).hexdigest()
+        digest = _image_dedup_key(raw, detail)
         if allow_duplicate_note and digest in seen_hashes:
             exact_duplicates_removed += 1
             return _make_duplicate_block(block, prov), True
@@ -756,7 +779,8 @@ def optimize_request_images(
             if resized is not None:
                 new_raw, new_mime, new_w, new_h = resized
                 native = image_target(prov, model, detail=detail) == target
-                if native and len(new_raw) >= len(raw):
+                rejected = _provider_rejects(len(b64_data), dims, prov)
+                if native and not rejected and len(new_raw) >= len(raw):
                     # The provider downscales to the same size itself; a re-encode that
                     # is no smaller (e.g. an already heavily compressed JPEG) only costs bytes.
                     optimized_tokens += orig_tok
@@ -799,7 +823,7 @@ def optimize_request_images(
                 if dims is None:
                     continue
                 images_seen += 1
-                seen_hashes.add(hashlib.sha256(raw).hexdigest())
+                seen_hashes.add(_image_dedup_key(raw, detail))
                 tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
                 baseline_tokens += tok
                 optimized_tokens += tok
@@ -834,7 +858,7 @@ def optimize_request_images(
                         dims = _image_dimensions(raw)
                         if dims is not None:
                             images_seen += 1
-                            seen_hashes.add(hashlib.sha256(raw).hexdigest())
+                            seen_hashes.add(_image_dedup_key(raw, detail))
                             tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
                             baseline_tokens += tok
                             optimized_tokens += tok
