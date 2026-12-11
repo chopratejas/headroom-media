@@ -755,6 +755,12 @@ def optimize_request_images(
             resized = _downscale_image(raw, mime_type, target)
             if resized is not None:
                 new_raw, new_mime, new_w, new_h = resized
+                native = image_target(prov, model, detail=detail) == target
+                if native and len(new_raw) >= len(raw):
+                    # The provider downscales to the same size itself; a re-encode that
+                    # is no smaller (e.g. an already heavily compressed JPEG) only costs bytes.
+                    optimized_tokens += orig_tok
+                    return block, False
                 new_b64 = base64.b64encode(new_raw).decode("ascii")
                 new_tok = estimate_image_tokens(new_w, new_h, prov, detail=detail, model=model)
                 oversized_resized += 1

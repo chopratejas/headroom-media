@@ -1033,3 +1033,23 @@ def test_provider_max_edge_is_deprecated_with_legacy_values() -> None:
     with pytest.warns(DeprecationWarning, match="PROVIDER_MAX_EDGE"):
         legacy = headroom_media.PROVIDER_MAX_EDGE
     assert legacy["anthropic"] == 1568
+
+
+def test_native_resize_never_sends_a_larger_payload() -> None:
+    # A noisy, heavily compressed JPEG just over the high-res token ceiling: a q85
+    # re-encode would be bigger, and the API applies the same downscale itself.
+    rng = __import__("random").Random(0)
+    im = Image.frombytes("RGB", (1750, 2270), bytes(rng.getrandbits(8) for _ in range(1750 * 2270 * 3)))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=10)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    req = {
+        "model": "claude-sonnet-5-5",
+        "messages": [{"role": "user", "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}]}],
+    }
+    opt, rep = optimize_request_images(req, "anthropic")
+    assert rep is not None and rep.oversized_resized == 0 and opt is req
+
+    # The opt-in lossy cap still applies: the caller asked for fewer tokens.
+    capped, rep_capped = optimize_request_images(req, "anthropic", max_edge=1568)
+    assert rep_capped is not None and rep_capped.oversized_resized == 1 and rep_capped.tokens_saved > 0
