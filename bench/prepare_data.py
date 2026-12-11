@@ -2,8 +2,8 @@
 """Download public Hugging Face datasets and generate portable manifests for bench/public_benchmark.py.
 
 Usage:
-    pip install datasets pillow huggingface_hub
-    python bench/prepare_data.py
+    pip install pillow httpx datasets   # datasets only for DocVQA / Mind2Web
+    python bench/prepare_data.py [--only screenspot_pro] [--screenspot-n 60]
 """
 
 from __future__ import annotations
@@ -12,41 +12,77 @@ import json
 from pathlib import Path
 from typing import Any
 
-from datasets import load_dataset
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "bench" / "data"
 
 
-def prepare_screenspot_pro(limit: int = 12) -> None:
+SCREENSPOT_PRO_URL = "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro"
+
+
+def prepare_screenspot_pro(n: int = 60, seed: int = 0) -> None:
+    """Download a seeded, app-stratified sample of ScreenSpot-Pro (all ~1.6k items are 2.5K-5K screenshots).
+
+    Uses plain HTTPS (no ``datasets`` needed): the annotation JSONs, then only the
+    sampled images. Re-running with the same ``n``/``seed`` selects the same items.
+    """
+    import random
+
+    import httpx
+
     out_dir = DATA_DIR / "screenspot_pro"
     out_dir.mkdir(parents=True, exist_ok=True)
-    ds = load_dataset("likaixin/ScreenSpot-Pro", split="train", streaming=True)
-    rows: list[dict[str, Any]] = []
-    for idx, item in enumerate(ds):
-        img = item["image"]
-        w, h = img.size
-        if max(w, h) <= 2048:
-            continue
-        img_name = f"sample_{len(rows):02d}.png"
-        img_path = out_dir / img_name
-        img.save(img_path, format="PNG")
-        rows.append({
-            "id": str(item.get("id", f"ss_{idx}")),
-            "application": str(item.get("application", "desktop")),
-            "instruction": str(item.get("instruction", "")),
-            "bbox": list(item["bbox"]),
-            "width": w,
-            "height": h,
-            "image_path": str(img_path),
-        })
-        if len(rows) >= limit:
-            break
+    with httpx.Client(follow_redirects=True, timeout=120) as client:
+        tree = client.get(f"{SCREENSPOT_PRO_URL.replace('/datasets/', '/api/datasets/')}/tree/main/annotations")
+        tree.raise_for_status()
+        by_app: dict[str, list[dict[str, Any]]] = {}
+        for entry in sorted(tree.json(), key=lambda e: e["path"]):
+            resp = client.get(f"{SCREENSPOT_PRO_URL}/resolve/main/{entry['path']}")
+            resp.raise_for_status()
+            app = Path(entry["path"]).stem
+            by_app[app] = resp.json()
+
+        rng = random.Random(seed)
+        for items in by_app.values():
+            rng.shuffle(items)
+        picked: list[tuple[str, dict[str, Any]]] = []
+        apps = sorted(by_app)
+        depth = 0
+        while len(picked) < n:
+            for app in apps:
+                if depth < len(by_app[app]) and len(picked) < n:
+                    picked.append((app, by_app[app][depth]))
+            depth += 1
+
+        rows: list[dict[str, Any]] = []
+        for app, item in picked:
+            img_path = out_dir / item["img_filename"]
+            if not img_path.exists():
+                img_path.parent.mkdir(parents=True, exist_ok=True)
+                resp = client.get(f"{SCREENSPOT_PRO_URL}/resolve/main/images/{item['img_filename']}")
+                resp.raise_for_status()
+                img_path.write_bytes(resp.content)
+            from PIL import Image
+
+            with Image.open(img_path) as im:
+                width, height = im.size
+            rows.append({
+                "id": item["id"],
+                "app": app,
+                "image_path": str(img_path),
+                "width": width,
+                "height": height,
+                "bytes": img_path.stat().st_size,
+                "instruction": item["instruction"],
+                "bbox": list(item["bbox"]),
+                "ui_type": item.get("ui_type", ""),
+            })
     (out_dir / "manifest.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    print(f"Prepared {len(rows)} ScreenSpot-Pro samples in {out_dir}")
+    print(f"Prepared {len(rows)} ScreenSpot-Pro samples (seed={seed}) in {out_dir}")
 
 
 def prepare_docvqa(limit: int = 12) -> None:
+    from datasets import load_dataset
+
     out_dir = DATA_DIR / "docvqa"
     out_dir.mkdir(parents=True, exist_ok=True)
     ds = load_dataset("nielsr/docvqa_1200_examples", split="test", streaming=True)
@@ -76,6 +112,8 @@ def prepare_docvqa(limit: int = 12) -> None:
 
 
 def prepare_mind2web(num_sessions: int = 3, steps_per_session: int = 4) -> None:
+    from datasets import load_dataset
+
     out_dir = DATA_DIR / "mind2web"
     out_dir.mkdir(parents=True, exist_ok=True)
     ds = load_dataset("osunlp/Multimodal-Mind2Web", split="test_task", streaming=True)
@@ -128,9 +166,18 @@ def prepare_mind2web(num_sessions: int = 3, steps_per_session: int = 4) -> None:
 
 
 def main() -> None:
-    prepare_screenspot_pro()
-    prepare_docvqa()
-    prepare_mind2web()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", choices=("screenspot_pro", "docvqa", "mind2web"), default=None)
+    parser.add_argument("--screenspot-n", type=int, default=60)
+    args = parser.parse_args()
+    if args.only in (None, "screenspot_pro"):
+        prepare_screenspot_pro(n=args.screenspot_n)
+    if args.only in (None, "docvqa"):
+        prepare_docvqa()
+    if args.only in (None, "mind2web"):
+        prepare_mind2web()
 
 
 if __name__ == "__main__":

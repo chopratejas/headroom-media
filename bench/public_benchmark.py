@@ -1,31 +1,40 @@
 #!/usr/bin/env python3
-"""Real, live, zero-mock public benchmark suite for headroom-media.
+"""Live public benchmark for headroom-media (Anthropic, no mocks).
 
-Evaluates headroom-media (prefix-cache-preserving OSS image optimizer) against
-live Anthropic (claude-sonnet-5-5) and OpenAI (gpt-5.6-sol) APIs across three
-public Hugging Face datasets:
+Workloads (each writes its own JSON under ``bench/results/``):
 
-  - Workload A: likaixin/ScreenSpot-Pro (MIT) — 12 high-res 2.5K–5K UI/IDE screenshots
-  - Workload B: nielsr/docvqa_1200_examples (DocVQA / UCSF Industry Docs) — 12 >2048px documents
-  - Workload C: osunlp/Multimodal-Mind2Web (OpenRAIL) — 3 real multi-turn web agent sessions
-                running a 3-arm live comparison on Anthropic with prompt caching:
-                  1. Raw (no Headroom, prompt caching enabled)
-                  2. Legacy Headroom OSS style (mutates earlier turns, breaking prefix cache)
-                  3. headroom-media (prefix-cache-preserving final-turn opt + duplicate omission)
+  a  ScreenSpot-Pro grounding (likaixin/ScreenSpot-Pro, MIT): seeded app-stratified
+     sample of 2.5K-5K desktop screenshots. The model returns a click point in
+     pixels of the image it processed; the point is mapped back to the original
+     resolution and scored as a hit when it lies inside the ground-truth bbox.
+  b  DocVQA (nielsr/docvqa_1200_examples): exact-match answers on large scans.
+  c  Multimodal-Mind2Web 5-turn agent sessions with prompt caching (cost, cache).
 
-Reads API keys ONLY from ~/env.txt (never prints or logs keys).
+Arms for a and b: ``raw`` (request as the client sent it), ``headroom_media``
+(default: resize only to the model's native ceiling) and ``headroom_media_max1568``
+(opt-in lossy cap, the previous default). Workload c adds a history-mutating
+``legacy_headroom`` arm for reference.
+
+Usage (keys come from the environment, never from a file read here):
+    python3 -I ~/headroom-ops/lib/with_env.py ANTHROPIC_API_KEY -- \
+        .venv/bin/python bench/public_benchmark.py --workloads a,b,c --budget-usd 8
 """
 
 from __future__ import annotations
 
+import argparse
 import base64
 import copy
 import io
 import json
 import math
+import os
 import random
 import re
+import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -33,36 +42,62 @@ from typing import Any
 import httpx
 from PIL import Image
 
-from headroom_media import optimize_request_images
+from headroom_media import (
+    TRANSFORM_VERSION,
+    __version__,
+    fit_size,
+    image_target,
+    optimize_request_images,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "bench" / "data"
-RESULTS_PATH = ROOT_DIR / "bench" / "results" / "public-media-benchmark.json"
+RESULTS_DIR = ROOT_DIR / "bench" / "results"
 
 ANTHROPIC_MODEL = "claude-sonnet-5-5"
-OPENAI_MODEL = "gpt-5.6-sol"
 
-# Anthropic Claude Sonnet published pricing (USD per 1M tokens)
-# Standard input: $3.00, 5m cache write (1.25x): $3.75, cache read (0.10x): $0.30, output: $15.00
+# Claude Sonnet 5.5 list prices (USD per 1M tokens): input $2, 5-minute cache
+# write 1.25x input, cache read $0.10, output $10.
 ANTHROPIC_PRICING_PER_M = {
-    "input": 3.00,
-    "cache_write": 3.75,
-    "cache_read": 0.30,
-    "output": 15.00,
+    "input": 2.00,
+    "cache_write": 2.50,
+    "cache_read": 0.10,
+    "output": 10.00,
+}
+
+# Single-image arms: name -> max_edge passed to optimize_request_images (None arm = raw).
+SINGLE_IMAGE_ARMS: dict[str, int | None] = {
+    "raw": None,
+    "headroom_media": None,
+    "headroom_media_max1568": 1568,
 }
 
 
-def load_env_keys() -> dict[str, str]:
-    """Load key=value pairs from ~/env.txt without ever echoing values."""
-    env: dict[str, str] = {}
-    env_file = Path.home() / "env.txt"
-    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, val = line.split("=", 1)
-        env[key.strip()] = val.strip().strip('"').strip("'")
-    return env
+CONCURRENCY = 8
+
+
+class BudgetExceeded(RuntimeError):
+    """Raised when cumulative live spend passes ``--budget-usd``."""
+
+
+class Spend:
+    def __init__(self, budget_usd: float) -> None:
+        self.budget_usd = budget_usd
+        self.total_usd = 0.0
+        self._lock = threading.Lock()
+
+    def add(self, usd: float) -> None:
+        with self._lock:
+            self.total_usd += usd
+        if self.total_usd > self.budget_usd:
+            raise BudgetExceeded(f"live spend ${self.total_usd:.2f} passed --budget-usd {self.budget_usd}")
+
+
+def require_key(name: str) -> str:
+    value = os.environ.get(name, "")
+    if not value:
+        sys.exit(f"{name} is not set; run under ~/headroom-ops/lib/with_env.py {name} -- ...")
+    return value
 
 
 def anthropic_cost_usd(usage: dict[str, Any]) -> float:
@@ -170,7 +205,7 @@ def call_anthropic(
         "ok": True,
         "status_code": 200,
         "text": "\n".join(text_parts).strip(),
-        "content": data.get("content", []),
+        "stop_reason": data.get("stop_reason"),
         "usage": usage,
         "input_tokens_billed": anthropic_total_input_tokens(usage),
         "output_tokens": int(usage.get("output_tokens", 0) or 0),
@@ -180,101 +215,64 @@ def call_anthropic(
     }
 
 
-def call_openai(
-    client: httpx.Client,
-    api_key: str,
-    payload: dict[str, Any],
-) -> dict[str, Any]:
-    body_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "content-type": "application/json",
-    }
-    resp = None
-    for attempt in range(3):
-        t0 = time.perf_counter()
-        try:
-            resp = client.post("https://api.openai.com/v1/chat/completions", headers=headers, content=body_bytes, timeout=120)
-            if resp.status_code < 500 or attempt == 2:
-                break
-        except httpx.TransportError:
-            if attempt == 2:
-                raise
-        time.sleep(2 * (attempt + 1))
-    assert resp is not None
-    latency_ms = (time.perf_counter() - t0) * 1000.0
-    if resp.status_code != 200:
-        return {
-            "ok": False,
-            "status_code": resp.status_code,
-            "error": resp.text[:400],
-            "payload_bytes": len(body_bytes),
-            "latency_ms": round(latency_ms, 1),
-        }
-    data = resp.json()
-    text = (data["choices"][0]["message"].get("content") or "").strip()
-    usage = data.get("usage", {})
-    return {
-        "ok": True,
-        "status_code": 200,
-        "text": text,
-        "usage": usage,
-        "input_tokens_billed": int(usage.get("prompt_tokens", 0) or 0),
-        "output_tokens": int(usage.get("completion_tokens", 0) or 0),
-        "payload_bytes": len(body_bytes),
-        "latency_ms": round(latency_ms, 1),
-    }
-
-
 # ---------------------------------------------------------------------------
 # Scoring helpers
 # ---------------------------------------------------------------------------
 
-def parse_xy_norm(text: str) -> tuple[float, float] | None:
-    """Parse finite normalized (x, y) in [0, 1000] from JSON in model text."""
+def parse_xy_px(text: str) -> tuple[float, float] | None:
+    """Parse a finite, non-negative pixel point ``{"x": .., "y": ..}`` from model text."""
     for m in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
         try:
             obj = json.loads(m.group(0))
-            if "x" in obj and "y" in obj:
-                x = float(obj["x"])
-                y = float(obj["y"])
-                if math.isfinite(x) and math.isfinite(y) and 0.0 <= x <= 1000.0 and 0.0 <= y <= 1000.0:
-                    return x, y
-        except Exception:
+        except json.JSONDecodeError:
             continue
-    # Fallback keyed x/y only when finite and within [0, 1000]
-    mx = re.search(r'"?x"?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)', text)
-    my = re.search(r'"?y"?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)', text)
-    if mx and my:
-        x = float(mx.group(1))
-        y = float(my.group(1))
-        if math.isfinite(x) and math.isfinite(y) and 0.0 <= x <= 1000.0 and 0.0 <= y <= 1000.0:
-            return x, y
+        if isinstance(obj, dict) and "x" in obj and "y" in obj:
+            try:
+                x, y = float(obj["x"]), float(obj["y"])
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(x) and math.isfinite(y) and x >= 0 and y >= 0:
+                return x, y
     return None
 
 
-def score_screenspot(text: str, bbox: list[int], width: int, height: int) -> dict[str, Any]:
-    xy = parse_xy_norm(text)
+def score_grounding(
+    text: str,
+    bbox: list[int],
+    orig_size: tuple[int, int],
+    processed_size: tuple[int, int],
+) -> dict[str, Any]:
+    """Map a click point from the processed image back to the original and test the bbox."""
+    xy = parse_xy_px(text)
     if xy is None:
-        return {"parsed": False, "strict_hit": False, "relaxed_hit": False, "pred_px": None}
-    nx, ny = xy
-    px = (nx / 1000.0) * width
-    py = (ny / 1000.0) * height
+        return {"parsed": False, "hit": False, "pred_orig_px": None}
+    pw, ph = processed_size
+    ow, oh = orig_size
+    x = min(xy[0], pw) * ow / pw
+    y = min(xy[1], ph) * oh / ph
     x1, y1, x2, y2 = bbox
-    strict = (x1 <= px <= x2) and (y1 <= py <= y2)
-    # Distance to bbox edge
-    dx = max(x1 - px, 0.0, px - x2)
-    dy = max(y1 - py, 0.0, py - y2)
-    dist = math.hypot(dx, dy)
-    diag = math.hypot(width, height)
-    relaxed = strict or (dist <= 0.03 * diag)
-    return {
-        "parsed": True,
-        "strict_hit": strict,
-        "relaxed_hit": relaxed,
-        "pred_px": [round(px, 1), round(py, 1)],
-        "dist_pct_diag": round((dist / diag) * 100.0, 2),
-    }
+    hit = x1 <= x <= x2 and y1 <= y <= y2
+    return {"parsed": True, "hit": hit, "pred_orig_px": [round(x, 1), round(y, 1)]}
+
+
+def wilson_ci(hits: int, n: int, z: float = 1.96) -> list[float]:
+    if n == 0:
+        return [0.0, 0.0]
+    p = hits / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return [round(max(0.0, centre - half) * 100, 1), round(min(1.0, centre + half) * 100, 1)]
+
+
+def mcnemar_exact_p(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value from discordant pair counts."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    k = min(b, c)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
+    return round(min(1.0, 2 * tail), 4)
 
 
 def _levenshtein(a: str, b: str) -> int:
@@ -327,235 +325,184 @@ def parse_mc_letter(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Workload A: ScreenSpot-Pro (Anthropic + OpenAI)
+# Workloads A and B: one image per request, paired arms
 # ---------------------------------------------------------------------------
 
-def run_workload_a(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
+def _image_dims_b64(b64: str) -> tuple[int, int]:
+    with Image.open(io.BytesIO(base64.b64decode(b64))) as im:
+        return im.size
+
+
+def _single_image_request(b64: str, mime: str, prompt: str, max_tokens: int) -> dict[str, Any]:
+    return {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": max_tokens,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}},
+                {"type": "text", "text": prompt},
+            ],
+        }],
+    }
+
+
+def _run_single_image_arms(
+    client: httpx.Client,
+    api_key: str,
+    spend: Spend,
+    manifest: list[dict[str, Any]],
+    *,
+    label: str,
+    prompt_for: Any,
+    score_for: Any,
+    hit_key: str,
+    max_tokens: int,
+) -> list[dict[str, Any]]:
+    """Send each item once per arm and score it; arms see identical prompts.
+
+    Items run concurrently (``CONCURRENCY`` threads); arms of one item run in order.
+    """
+    model_target = image_target("anthropic", ANTHROPIC_MODEL)
+    done = 0
+    done_lock = threading.Lock()
+
+    def run_item(item: dict[str, Any]) -> dict[str, Any]:
+        nonlocal done
+        b64, mime = encode_image_b64(item["image_path"])
+        orig_size = (item["width"], item["height"])
+        req_raw = _single_image_request(b64, mime, prompt_for(item), max_tokens)
+        row: dict[str, Any] = {"id": item["id"], "resolution": f"{orig_size[0]}x{orig_size[1]}", "arms": {}}
+        for arm, max_edge in SINGLE_IMAGE_ARMS.items():
+            if arm == "raw":
+                req, rep = req_raw, None
+            else:
+                req, rep = optimize_request_images(req_raw, "anthropic", max_edge=max_edge)
+            sent_b64 = req["messages"][0]["content"][0]["source"]["data"]
+            sent_size = orig_size if sent_b64 is b64 else _image_dims_b64(sent_b64)
+            processed = fit_size(sent_size[0], sent_size[1], model_target)
+            res = call_anthropic(client, api_key, req)
+            if res["ok"]:
+                spend.add(res["cost_usd"])
+            score = score_for(res.get("text", ""), item, orig_size, processed) if res["ok"] else None
+            res.pop("usage", None)
+            row["arms"][arm] = {
+                **res,
+                "sent_size": list(sent_size),
+                "processed_size": list(processed),
+                "resized": rep.oversized_resized if rep else 0,
+                "score": score,
+            }
+        marks = " ".join(
+            f"{arm}={'ERR' if not r['ok'] else int(bool(r['score'][hit_key]))}" for arm, r in row["arms"].items()
+        )
+        with done_lock:
+            done += 1
+            print(f"  [{label} {done:03d}/{len(manifest)}] {row['resolution']} {marks} spend=${spend.total_usd:.2f}", flush=True)
+        return row
+
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+        return list(pool.map(run_item, manifest))
+
+
+def _summarize_arms(rows: list[dict[str, Any]], hit_key: str) -> dict[str, Any]:
+    n = len(rows)
+    summary: dict[str, Any] = {"n": n, "arms": {}, "vs_raw": {}}
+    for arm in SINGLE_IMAGE_ARMS:
+        cells = [r["arms"][arm] for r in rows]
+        ok = [c for c in cells if c["ok"]]
+        hits = sum(1 for c in ok if c["score"][hit_key])
+        summary["arms"][arm] = {
+            "requests_ok": len(ok),
+            "requests_failed": n - len(ok),
+            "images_resized": sum(c["resized"] for c in cells),
+            "hits": hits,
+            "accuracy_pct_all": round(hits / max(n, 1) * 100, 1),
+            "accuracy_ci95_all": wilson_ci(hits, n),
+            "input_tokens_ok": sum(c["input_tokens_billed"] for c in ok),
+            "output_tokens_ok": sum(c["output_tokens"] for c in ok),
+            "payload_bytes_all": sum(c["payload_bytes"] for c in cells),
+            "avg_latency_ms_ok": round(sum(c["latency_ms"] for c in ok) / max(len(ok), 1), 1),
+            "cost_usd_ok": round(sum(c["cost_usd"] for c in ok), 4),
+        }
+    raw = summary["arms"]["raw"]
+    for arm in SINGLE_IMAGE_ARMS:
+        if arm == "raw":
+            continue
+        both = [r for r in rows if r["arms"]["raw"]["ok"] and r["arms"][arm]["ok"]]
+        b = sum(1 for r in both if r["arms"]["raw"]["score"][hit_key] and not r["arms"][arm]["score"][hit_key])
+        c = sum(1 for r in both if not r["arms"]["raw"]["score"][hit_key] and r["arms"][arm]["score"][hit_key])
+        raw_tok = sum(r["arms"]["raw"]["input_tokens_billed"] for r in both)
+        arm_tok = sum(r["arms"][arm]["input_tokens_billed"] for r in both)
+        summary["vs_raw"][arm] = {
+            "paired_n": len(both),
+            "raw_hits_paired": sum(1 for r in both if r["arms"]["raw"]["score"][hit_key]),
+            "arm_hits_paired": sum(1 for r in both if r["arms"][arm]["score"][hit_key]),
+            "raw_only_hits": b,
+            "arm_only_hits": c,
+            "mcnemar_exact_p": mcnemar_exact_p(b, c),
+            "input_token_reduction_pct_paired": round((1 - arm_tok / max(raw_tok, 1)) * 100, 1),
+            "payload_reduction_pct_all": round(
+                (1 - summary["arms"][arm]["payload_bytes_all"] / max(raw["payload_bytes_all"], 1)) * 100, 1
+            ),
+            "raw_failed_arm_ok": sum(1 for r in rows if not r["arms"]["raw"]["ok"] and r["arms"][arm]["ok"]),
+        }
+    return summary
+
+
+def run_workload_a(client: httpx.Client, api_key: str, spend: Spend) -> dict[str, Any]:
     manifest = json.loads((DATA_DIR / "screenspot_pro" / "manifest.json").read_text())
-    results: dict[str, Any] = {
+
+    def prompt_for(item: dict[str, Any]) -> str:
+        return (
+            f"Find the UI element for this instruction: \"{item['instruction']}\".\n"
+            "Reply with ONLY a JSON object {\"x\": <int>, \"y\": <int>} giving the absolute pixel "
+            "coordinates of the element's center in the image as you see it (origin top-left)."
+        )
+
+    def score_for(text: str, item: dict[str, Any], orig: tuple[int, int], processed: tuple[int, int]) -> dict[str, Any]:
+        return score_grounding(text, item["bbox"], orig, processed)
+
+    print(f"\n=== Workload A: ScreenSpot-Pro grounding ({len(manifest)} samples) ===", flush=True)
+    rows = _run_single_image_arms(
+        client, api_key, spend, manifest,
+        label="A", prompt_for=prompt_for, score_for=score_for, hit_key="hit", max_tokens=2048,
+    )
+    return {
         "dataset_id": "likaixin/ScreenSpot-Pro",
         "license": "MIT",
-        "num_samples": len(manifest),
-        "providers": {},
+        "sampling": "bench/prepare_data.py prepare_screenspot_pro(n, seed=0): seeded, round-robin over 26 apps",
+        "scoring": "click point (pixels of the image the model processed, per Anthropic's resize rule) "
+                   "mapped to original resolution; hit if inside ground-truth bbox; failed request = miss",
+        "summary": _summarize_arms(rows, "hit"),
+        "samples": rows,
     }
 
-    for provider in ("anthropic", "openai"):
-        print(f"\n=== Workload A (ScreenSpot-Pro) — {provider} ({len(manifest)} samples) ===", flush=True)
-        rows = []
-        for idx, item in enumerate(manifest):
-            b64, mime = encode_image_b64(item["image_path"])
-            prompt = (
-                f"Locate the exact UI element for this instruction: \"{item['instruction']}\".\n"
-                "Return ONLY a JSON object with normalized integer coordinates from 0 to 1000 "
-                "(0,0 is top-left; 1000,1000 is bottom-right): {\"x\": <int>, \"y\": <int>}."
-            )
-            if provider == "anthropic":
-                req_raw = {
-                    "model": ANTHROPIC_MODEL,
-                    "max_tokens": 64,
-                    "messages": [{
-                        "role": "user",
-                        "content": [
-                            {"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}},
-                            {"type": "text", "text": prompt},
-                        ],
-                    }],
-                }
-                req_opt, rep = optimize_request_images(req_raw, "anthropic")
-                res_raw = call_anthropic(client, env["ANTHROPIC_API_KEY"], req_raw)
-                res_opt = call_anthropic(client, env["ANTHROPIC_API_KEY"], req_opt)
-            else:
-                req_raw = {
-                    "model": OPENAI_MODEL,
-                    "reasoning_effort": "none",
-                    "max_completion_tokens": 64,
-                    "messages": [{
-                        "role": "user",
-                        "content": [
-                            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "high"}},
-                            {"type": "text", "text": prompt},
-                        ],
-                    }],
-                }
-                req_opt, rep = optimize_request_images(req_raw, "openai")
-                res_raw = call_openai(client, env["OPENAI_API_KEY"], req_raw)
-                res_opt = call_openai(client, env["OPENAI_API_KEY"], req_opt)
 
-            sc_raw = score_screenspot(res_raw.get("text", ""), item["bbox"], item["width"], item["height"]) if res_raw["ok"] else None
-            sc_opt = score_screenspot(res_opt.get("text", ""), item["bbox"], item["width"], item["height"]) if res_opt["ok"] else None
-
-            row = {
-                "id": item["id"],
-                "app": item["app"],
-                "resolution": f"{item['width']}x{item['height']}",
-                "raw_file_bytes": item["bytes"],
-                "opt_report": rep.__dict__ if rep else None,
-                "raw": {**res_raw, "score": sc_raw},
-                "headroom_media": {**res_opt, "score": sc_opt},
-            }
-            rows.append(row)
-            r_tok = res_raw.get("input_tokens_billed", "ERR")
-            o_tok = res_opt.get("input_tokens_billed", "ERR")
-            r_hit = sc_raw["strict_hit"] if sc_raw else "ERR"
-            o_hit = sc_opt["strict_hit"] if sc_opt else "ERR"
-            print(
-                f"  [{idx+1:02d}/{len(manifest)}] {item['app']} {item['width']}x{item['height']} | "
-                f"bytes {res_raw['payload_bytes']//1024}KB->{res_opt['payload_bytes']//1024}KB | "
-                f"tok {r_tok}->{o_tok} | lat {res_raw['latency_ms']:.0f}->{res_opt['latency_ms']:.0f}ms | "
-                f"hit {r_hit}->{o_hit}",
-                flush=True,
-            )
-
-        # Aggregate summary
-        paired = [r for r in rows if r["raw"]["ok"] and r["headroom_media"]["ok"]]
-        all_opt_ok = [r for r in rows if r["headroom_media"]["ok"]]
-        raw_bytes_sum = sum(r["raw"]["payload_bytes"] for r in rows)
-        opt_bytes_sum = sum(r["headroom_media"]["payload_bytes"] for r in rows)
-        paired_raw_bytes = sum(r["raw"]["payload_bytes"] for r in paired)
-        paired_opt_bytes = sum(r["headroom_media"]["payload_bytes"] for r in paired)
-        paired_raw_tok = sum(r["raw"]["input_tokens_billed"] for r in paired)
-        paired_opt_tok = sum(r["headroom_media"]["input_tokens_billed"] for r in paired)
-        paired_raw_lat = sum(r["raw"]["latency_ms"] for r in paired) / max(len(paired), 1)
-        paired_opt_lat = sum(r["headroom_media"]["latency_ms"] for r in paired) / max(len(paired), 1)
-
-        results["providers"][provider] = {
-            "model": ANTHROPIC_MODEL if provider == "anthropic" else OPENAI_MODEL,
-            "summary": {
-                "total_samples": len(rows),
-                "raw_succeeded": sum(1 for r in rows if r["raw"]["ok"]),
-                "raw_rejected_errors": sum(1 for r in rows if not r["raw"]["ok"]),
-                "headroom_media_succeeded": len(all_opt_ok),
-                "paired_samples": len(paired),
-                "all_samples_raw_payload_bytes": raw_bytes_sum,
-                "all_samples_opt_payload_bytes": opt_bytes_sum,
-                "all_samples_payload_reduction_pct": round((1 - opt_bytes_sum / max(raw_bytes_sum, 1)) * 100, 1),
-                "paired_raw_payload_bytes": paired_raw_bytes,
-                "paired_opt_payload_bytes": paired_opt_bytes,
-                "paired_payload_reduction_pct": round((1 - paired_opt_bytes / max(paired_raw_bytes, 1)) * 100, 1),
-                "paired_raw_input_tokens": paired_raw_tok,
-                "paired_opt_input_tokens": paired_opt_tok,
-                "paired_token_reduction_pct": round((1 - paired_opt_tok / max(paired_raw_tok, 1)) * 100, 1),
-                "paired_raw_avg_latency_ms": round(paired_raw_lat, 1),
-                "paired_opt_avg_latency_ms": round(paired_opt_lat, 1),
-                "paired_latency_reduction_pct": round((1 - paired_opt_lat / max(paired_raw_lat, 1)) * 100, 1),
-                "paired_raw_strict_acc": round(sum(1 for r in paired if r["raw"]["score"]["strict_hit"]) / max(len(paired), 1) * 100, 1),
-                "paired_opt_strict_acc": round(sum(1 for r in paired if r["headroom_media"]["score"]["strict_hit"]) / max(len(paired), 1) * 100, 1),
-                "paired_raw_relaxed_acc": round(sum(1 for r in paired if r["raw"]["score"]["relaxed_hit"]) / max(len(paired), 1) * 100, 1),
-                "paired_opt_relaxed_acc": round(sum(1 for r in paired if r["headroom_media"]["score"]["relaxed_hit"]) / max(len(paired), 1) * 100, 1),
-                "all_opt_strict_acc": round(sum(1 for r in all_opt_ok if r["headroom_media"]["score"]["strict_hit"]) / max(len(all_opt_ok), 1) * 100, 1),
-            },
-            "samples": rows,
-        }
-    return results
-
-
-# ---------------------------------------------------------------------------
-# Workload B: DocVQA (Anthropic + OpenAI)
-# ---------------------------------------------------------------------------
-
-def run_workload_b(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
+def run_workload_b(client: httpx.Client, api_key: str, spend: Spend) -> dict[str, Any]:
     manifest = json.loads((DATA_DIR / "docvqa" / "manifest.json").read_text())
-    results: dict[str, Any] = {
+
+    def prompt_for(item: dict[str, Any]) -> str:
+        return (
+            "Answer the question based strictly on the document image. "
+            "Return ONLY the exact short answer (no explanation, no extra words).\n"
+            f"Question: {item['question']}"
+        )
+
+    def score_for(text: str, item: dict[str, Any], orig: tuple[int, int], processed: tuple[int, int]) -> dict[str, Any]:
+        return score_docvqa(text, item["answers"])
+
+    print(f"\n=== Workload B: DocVQA ({len(manifest)} samples) ===", flush=True)
+    rows = _run_single_image_arms(
+        client, api_key, spend, manifest,
+        label="B", prompt_for=prompt_for, score_for=score_for, hit_key="exact_match", max_tokens=2048,
+    )
+    return {
         "dataset_id": "nielsr/docvqa_1200_examples",
-        "upstream_dataset": "DocVQA (UCSF Industry Documents Library, public research benchmark)",
-        "license": "Public Research / UCSF Industry Documents Library",
-        "num_samples": len(manifest),
-        "providers": {},
+        "license": "DocVQA (UCSF Industry Documents Library) research benchmark",
+        "summary": _summarize_arms(rows, "exact_match"),
+        "samples": rows,
     }
-
-    for provider in ("anthropic", "openai"):
-        print(f"\n=== Workload B (DocVQA >2048px) — {provider} ({len(manifest)} samples) ===", flush=True)
-        rows = []
-        for idx, item in enumerate(manifest):
-            b64, mime = encode_image_b64(item["image_path"])
-            prompt = (
-                "Answer the question based strictly on the document image. "
-                "Return ONLY the exact short answer (no explanation, no extra words).\n"
-                f"Question: {item['question']}"
-            )
-            if provider == "anthropic":
-                req_raw = {
-                    "model": ANTHROPIC_MODEL,
-                    "max_tokens": 64,
-                    "messages": [{
-                        "role": "user",
-                        "content": [
-                            {"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}},
-                            {"type": "text", "text": prompt},
-                        ],
-                    }],
-                }
-                req_opt, rep = optimize_request_images(req_raw, "anthropic")
-                res_raw = call_anthropic(client, env["ANTHROPIC_API_KEY"], req_raw)
-                res_opt = call_anthropic(client, env["ANTHROPIC_API_KEY"], req_opt)
-            else:
-                req_raw = {
-                    "model": OPENAI_MODEL,
-                    "reasoning_effort": "none",
-                    "max_completion_tokens": 64,
-                    "messages": [{
-                        "role": "user",
-                        "content": [
-                            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "high"}},
-                            {"type": "text", "text": prompt},
-                        ],
-                    }],
-                }
-                req_opt, rep = optimize_request_images(req_raw, "openai")
-                res_raw = call_openai(client, env["OPENAI_API_KEY"], req_raw)
-                res_opt = call_openai(client, env["OPENAI_API_KEY"], req_opt)
-
-            sc_raw = score_docvqa(res_raw.get("text", ""), item["answers"]) if res_raw["ok"] else None
-            sc_opt = score_docvqa(res_opt.get("text", ""), item["answers"]) if res_opt["ok"] else None
-
-            row = {
-                "id": item["id"],
-                "resolution": f"{item['width']}x{item['height']}",
-                "question": item["question"],
-                "answers": item["answers"],
-                "opt_report": rep.__dict__ if rep else None,
-                "raw": {**res_raw, "score": sc_raw},
-                "headroom_media": {**res_opt, "score": sc_opt},
-            }
-            rows.append(row)
-            print(
-                f"  [{idx+1:02d}/{len(manifest)}] {item['id']} {item['width']}x{item['height']} | "
-                f"bytes {res_raw['payload_bytes']//1024}KB->{res_opt['payload_bytes']//1024}KB | "
-                f"tok {res_raw.get('input_tokens_billed')}->{res_opt.get('input_tokens_billed')} | "
-                f"lat {res_raw['latency_ms']:.0f}->{res_opt['latency_ms']:.0f}ms | "
-                f"exact {sc_raw['exact_match']}->{sc_opt['exact_match']}",
-                flush=True,
-            )
-
-        paired = [r for r in rows if r["raw"]["ok"] and r["headroom_media"]["ok"]]
-        raw_bytes_sum = sum(r["raw"]["payload_bytes"] for r in paired)
-        opt_bytes_sum = sum(r["headroom_media"]["payload_bytes"] for r in paired)
-        raw_tok_sum = sum(r["raw"]["input_tokens_billed"] for r in paired)
-        opt_tok_sum = sum(r["headroom_media"]["input_tokens_billed"] for r in paired)
-        raw_lat = sum(r["raw"]["latency_ms"] for r in paired) / max(len(paired), 1)
-        opt_lat = sum(r["headroom_media"]["latency_ms"] for r in paired) / max(len(paired), 1)
-
-        results["providers"][provider] = {
-            "model": ANTHROPIC_MODEL if provider == "anthropic" else OPENAI_MODEL,
-            "summary": {
-                "paired_samples": len(paired),
-                "raw_payload_bytes": raw_bytes_sum,
-                "opt_payload_bytes": opt_bytes_sum,
-                "payload_reduction_pct": round((1 - opt_bytes_sum / max(raw_bytes_sum, 1)) * 100, 1),
-                "raw_input_tokens": raw_tok_sum,
-                "opt_input_tokens": opt_tok_sum,
-                "token_reduction_pct": round((1 - opt_tok_sum / max(raw_tok_sum, 1)) * 100, 1),
-                "raw_avg_latency_ms": round(raw_lat, 1),
-                "opt_avg_latency_ms": round(opt_lat, 1),
-                "latency_reduction_pct": round((1 - opt_lat / max(raw_lat, 1)) * 100, 1),
-                "raw_exact_acc": round(sum(1 for r in paired if r["raw"]["score"]["exact_match"]) / max(len(paired), 1) * 100, 1),
-                "opt_exact_acc": round(sum(1 for r in paired if r["headroom_media"]["score"]["exact_match"]) / max(len(paired), 1) * 100, 1),
-                "raw_mean_anls": round(sum(r["raw"]["score"]["anls"] for r in paired) / max(len(paired), 1), 4),
-                "opt_mean_anls": round(sum(r["headroom_media"]["score"]["anls"] for r in paired) / max(len(paired), 1), 4),
-            },
-            "samples": rows,
-        }
-    return results
 
 
 # ---------------------------------------------------------------------------
@@ -588,7 +535,7 @@ def _apply_turn_cache_breakpoints(messages: list[dict[str, Any]]) -> None:
             content[-1]["cache_control"] = {"type": "ephemeral"}
 
 
-def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
+def run_workload_c(client: httpx.Client, api_key: str, spend: Spend) -> dict[str, Any]:
     manifest = json.loads((DATA_DIR / "mind2web" / "manifest.json").read_text())
     run_nonce = f"run_{int(time.time())}"
 
@@ -673,7 +620,7 @@ def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
             "turns": turns_spec,
         })
 
-    arms = ("raw", "legacy_headroom", "headroom_media")
+    arms = ("raw", "legacy_headroom", "headroom_media", "headroom_media_max1568")
     arm_results: dict[str, Any] = {}
 
     for arm in arms:
@@ -757,7 +704,7 @@ def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
                     opt_report = None
                     sent_messages = payload["messages"]
 
-                else:  # headroom_media
+                else:  # headroom_media / headroom_media_max1568
                     # Prefix-monotonic deterministic optimization: even when the client
                     # replays the raw unmodified transcript on every turn, Turn k's prefix
                     # is bit-for-bit identical to Turn k-1's cached prefix!
@@ -768,11 +715,14 @@ def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
                         "messages": copy.deepcopy(messages),
                     }
                     _apply_turn_cache_breakpoints(req_in["messages"])
-                    payload, rep = optimize_request_images(req_in, "anthropic")
+                    max_edge = 1568 if arm == "headroom_media_max1568" else None
+                    payload, rep = optimize_request_images(req_in, "anthropic", max_edge=max_edge)
                     opt_report = rep.__dict__ if rep else None
                     sent_messages = payload["messages"]
 
-                res = call_anthropic(client, env["ANTHROPIC_API_KEY"], payload)
+                res = call_anthropic(client, api_key, payload)
+                if res["ok"]:
+                    spend.add(res["cost_usd"])
                 pred_letter = parse_mc_letter(res.get("text", "")) if res["ok"] else ""
                 correct = (pred_letter == t["expected_letter"]) if res["ok"] else False
 
@@ -863,23 +813,25 @@ def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
         }
 
     # Compute relative savings vs Raw and vs Legacy Headroom
-    raw_s = arm_results["raw"]["summary"]
-    leg_s = arm_results["legacy_headroom"]["summary"]
-    hm_s = arm_results["headroom_media"]["summary"]
 
+    def _vs(arm_s: dict[str, Any], base_s: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "cost_savings_pct": round((1 - arm_s["total_cost_usd"] / max(base_s["total_cost_usd"], 1e-9)) * 100, 1),
+            "payload_reduction_pct": round((1 - arm_s["total_payload_bytes"] / max(base_s["total_payload_bytes"], 1)) * 100, 1),
+            "billed_input_token_reduction_pct": round(
+                (1 - arm_s["total_billed_input_tokens"] / max(base_s["total_billed_input_tokens"], 1)) * 100, 1
+            ),
+            "cache_write_reduction_pct": round(
+                (1 - arm_s["total_cache_creation_input_tokens"] / max(base_s["total_cache_creation_input_tokens"], 1)) * 100, 1
+            ),
+            "latency_reduction_pct": round((1 - arm_s["avg_latency_ms"] / max(base_s["avg_latency_ms"], 1)) * 100, 1),
+        }
+
+    sums = {arm: arm_results[arm]["summary"] for arm in arms}
     comparisons = {
-        "headroom_media_vs_raw": {
-            "cost_savings_pct": round((1 - hm_s["total_cost_usd"] / max(raw_s["total_cost_usd"], 1e-9)) * 100, 1),
-            "payload_reduction_pct": round((1 - hm_s["total_payload_bytes"] / max(raw_s["total_payload_bytes"], 1)) * 100, 1),
-            "cache_write_reduction_pct": round((1 - hm_s["total_cache_creation_input_tokens"] / max(raw_s["total_cache_creation_input_tokens"], 1)) * 100, 1),
-            "latency_reduction_pct": round((1 - hm_s["avg_latency_ms"] / max(raw_s["avg_latency_ms"], 1)) * 100, 1),
-        },
-        "headroom_media_vs_legacy_headroom": {
-            "cost_savings_pct": round((1 - hm_s["total_cost_usd"] / max(leg_s["total_cost_usd"], 1e-9)) * 100, 1),
-            "cache_write_reduction_pct": round((1 - hm_s["total_cache_creation_input_tokens"] / max(leg_s["total_cache_creation_input_tokens"], 1)) * 100, 1),
-            "cache_read_tokens_gained": hm_s["total_cache_read_input_tokens"] - leg_s["total_cache_read_input_tokens"],
-            "latency_reduction_pct": round((1 - hm_s["avg_latency_ms"] / max(leg_s["avg_latency_ms"], 1)) * 100, 1),
-        },
+        "headroom_media_vs_raw": _vs(sums["headroom_media"], sums["raw"]),
+        "headroom_media_max1568_vs_raw": _vs(sums["headroom_media_max1568"], sums["raw"]),
+        "legacy_headroom_vs_raw": _vs(sums["legacy_headroom"], sums["raw"]),
     }
 
     return {
@@ -895,48 +847,37 @@ def run_workload_c(client: httpx.Client, env: dict[str, str]) -> dict[str, Any]:
 
 
 def main() -> None:
-    env = load_env_keys()
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description="Live headroom-media benchmark (Anthropic).")
+    parser.add_argument("--workloads", default="a,b,c", help="Comma list of a,b,c.")
+    parser.add_argument("--budget-usd", type=float, default=8.0, help="Abort when live spend passes this.")
+    args = parser.parse_args()
+    api_key = require_key("ANTHROPIC_API_KEY")
+    spend = Spend(args.budget_usd)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    with httpx.Client() as client:
-        wl_a = run_workload_a(client, env)
-        wl_b = run_workload_b(client, env)
-        wl_c = run_workload_c(client, env)
-
-    report = {
-        "benchmark": "headroom-media-public-live-benchmark",
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "models": {
-            "anthropic": ANTHROPIC_MODEL,
-            "openai": OPENAI_MODEL,
-        },
-        "datasets": [
-            {
-                "workload": "A_screenspot_pro",
-                "huggingface_id": "likaixin/ScreenSpot-Pro",
-                "license": "MIT",
-                "description": "12 real 2.5K–5K Retina UI/IDE screenshots with bounding-box grounding labels",
-            },
-            {
-                "workload": "B_docvqa",
-                "huggingface_id": "nielsr/docvqa_1200_examples",
-                "license": "Public Research / UCSF Industry Documents Library (DocVQA)",
-                "description": "12 real >2048px scanned document images with exact ground-truth QA answers",
-            },
-            {
-                "workload": "C_multimodal_mind2web",
-                "huggingface_id": "osunlp/Multimodal-Mind2Web",
-                "license": "OpenRAIL",
-                "description": "3 real multi-turn web agent sessions (5 turns each) testing prefix-cache preservation + duplicate omission + oversized downscaling",
-            },
-        ],
-        "workload_a_screenspot_pro": wl_a,
-        "workload_b_docvqa": wl_b,
-        "workload_c_mind2web_multiturn": wl_c,
+    runners = {
+        "a": ("screenspot-pro-grounding", run_workload_a),
+        "b": ("docvqa", run_workload_b),
+        "c": ("mind2web-multiturn", run_workload_c),
     }
-
-    RESULTS_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"\nSaved full benchmark results to {RESULTS_PATH}", flush=True)
+    with httpx.Client() as client:
+        for key in args.workloads.split(","):
+            name, runner = runners[key.strip()]
+            spent_before = spend.total_usd
+            result = runner(client, api_key, spend)
+            out = {
+                "benchmark": f"headroom-media/{name}",
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "headroom_media_version": __version__,
+                "transform_version": TRANSFORM_VERSION,
+                "model": ANTHROPIC_MODEL,
+                "pricing_usd_per_1m_tokens": ANTHROPIC_PRICING_PER_M,
+                "live_spend_usd": round(spend.total_usd - spent_before, 4),
+                **result,
+            }
+            path = RESULTS_DIR / f"{name}.json"
+            path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+            print(f"Saved {path} (spend so far ${spend.total_usd:.2f})", flush=True)
 
 
 if __name__ == "__main__":
