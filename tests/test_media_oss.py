@@ -21,9 +21,10 @@ from headroom_media.audit import MediaAudit, beacon_disabled_reason, simhash64
 from headroom_media.cli import main as cli_main
 from headroom_media.extension import install
 from headroom_media.image_opt import (
+    DEFAULT_TARGET_EDGE,
     DUPLICATE_NOTE,
-    PROVIDER_MAX_EDGE,
     TRANSFORM_VERSION,
+    image_target,
     optimize_request_images,
 )
 from headroom_media.video_inspect import extract_uniform_frames, probe_and_cost
@@ -188,7 +189,7 @@ def test_same_turn_duplicate_and_never_upscale_openai() -> None:
     assert blocks[1] == {"type": "text", "text": DUPLICATE_NOTE}
     # Big image downscaled to <= 2048px
     resized_b64 = blocks[2]["image_url"]["url"].split(",", 1)[1]
-    assert max(_decode_dims(resized_b64)) == PROVIDER_MAX_EDGE["openai"]
+    assert max(_decode_dims(resized_b64)) == DEFAULT_TARGET_EDGE["openai"]
 
 
 def test_responses_and_gemini_providers() -> None:
@@ -213,7 +214,7 @@ def test_responses_and_gemini_providers() -> None:
     assert resp_report.exact_duplicates_removed == 1
     assert resp_opt["input"][0]["content"][1] == {"type": "input_text", "text": DUPLICATE_NOTE}
     resp_b64 = resp_opt["input"][0]["content"][0]["image_url"].split(",", 1)[1]
-    assert max(_decode_dims(resp_b64)) == PROVIDER_MAX_EDGE["responses"]
+    assert max(_decode_dims(resp_b64)) == DEFAULT_TARGET_EDGE["responses"]
 
     # Gemini API
     gem_req = {
@@ -233,7 +234,7 @@ def test_responses_and_gemini_providers() -> None:
     assert gem_report.exact_duplicates_removed == 1
     assert gem_opt["contents"][0]["parts"][1] == {"text": DUPLICATE_NOTE}
     gem_b64 = gem_opt["contents"][0]["parts"][0]["inline_data"]["data"]
-    assert max(_decode_dims(gem_b64)) == PROVIDER_MAX_EDGE["gemini"]
+    assert max(_decode_dims(gem_b64)) == DEFAULT_TARGET_EDGE["gemini"]
 
 
 def test_text_only_request_returns_none_report() -> None:
@@ -602,7 +603,7 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     assert rep_g.oversized_resized == 2
     fr_part = opt_g["contents"][2]["parts"][0]["functionResponse"]["parts"][0]
     assert "inlineData" in fr_part and "text" not in fr_part
-    assert max(_decode_dims(fr_part["inlineData"]["data"])) == PROVIDER_MAX_EDGE["gemini"]
+    assert max(_decode_dims(fr_part["inlineData"]["data"])) == DEFAULT_TARGET_EDGE["gemini"]
 
     # 5. Route classification + X-Headroom-Bypass & X-Headroom-Mode: passthrough in middleware
     app = FastAPI()
@@ -969,8 +970,9 @@ def test_same_input_and_config_is_byte_identical_across_processes() -> None:
 
 def test_env_config_max_edge_and_gen_audit_off(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HEADROOM_MEDIA_MAX_EDGE", "big")
-    with pytest.raises(ValueError, match="HEADROOM_MEDIA_MAX_EDGE"):
-        install(FastAPI(), None)
+    bad = FastAPI()
+    install(bad, None)  # invalid value is logged and ignored, plugin still installs
+    assert TestClient(bad).get("/headroom/media/v1/health").json()["max_edge_override"] is None
 
     monkeypatch.setenv("HEADROOM_MEDIA_MAX_EDGE", "1568")
     monkeypatch.setenv("HEADROOM_MEDIA_GEN_AUDIT", "off")
@@ -999,3 +1001,35 @@ def test_env_config_max_edge_and_gen_audit_off(monkeypatch: pytest.MonkeyPatch) 
     client.post("/v1/images/generations", json=gen)
     assert captured["gen"] == gen
     assert audit.snapshot()["image_gen_requests"] == 0
+
+
+@pytest.mark.parametrize(
+    ("model", "edge"),
+    [
+        ("claude-sonnet-5-5", 2576),
+        ("claude-opus-4-7", 2576),
+        ("anthropic/claude-opus-4.7", 2576),
+        ("us.anthropic.claude-opus-4-7-20260101-v1:0", 2576),
+        ("claude-fable-5-2", 2576),
+        ("claude-sonnet-4-6", 1568),
+        ("claude-sonnet-4-20250514", 1568),
+        ("claude-opus-4-5@20251101", 1568),
+        ("claude-3-5-sonnet-20241022", 1568),
+        ("claude-haiku-4-5-20251001", 1568),
+    ],
+)
+def test_claude_model_id_tiers(model: str, edge: int) -> None:
+    assert image_target("anthropic", model).max_edge == edge
+
+
+def test_router_prefixed_openai_model_keeps_native_size() -> None:
+    assert image_target("openai", "openai/gpt-5.6-sol", detail="auto").max_edge == 65535
+    assert image_target("openai", "openai/gpt-5.6-sol", detail="high").max_patches == 2500
+
+
+def test_provider_max_edge_is_deprecated_with_legacy_values() -> None:
+    import headroom_media
+
+    with pytest.warns(DeprecationWarning, match="PROVIDER_MAX_EDGE"):
+        legacy = headroom_media.PROVIDER_MAX_EDGE
+    assert legacy["anthropic"] == 1568

@@ -16,7 +16,7 @@ import time
 from typing import Any
 
 from headroom_media import __version__
-from headroom_media.audit import MediaAudit, beacon_disabled_reason
+from headroom_media.audit import _OFF_VALUES, MediaAudit, beacon_disabled_reason
 from headroom_media.image_opt import (
     TRANSFORM_VERSION,
     ImageOptReport,
@@ -26,23 +26,25 @@ from headroom_media.image_opt import (
 log = logging.getLogger("headroom_media.extension")
 
 _USD_PER_1M_VISION_TOKENS = 3.0
-_OFF_VALUES = frozenset(("off", "false", "0", "no", "disable", "disabled"))
 
 
 def _max_edge_from_env() -> int | None:
-    """Read the opt-in lossy resize cap ``HEADROOM_MEDIA_MAX_EDGE`` (pixels)."""
+    """Read the opt-in lossy resize cap ``HEADROOM_MEDIA_MAX_EDGE`` (pixels).
+
+    An invalid value is logged and ignored (the lossless default applies), so a
+    typo never disables the whole fail-open plugin.
+    """
     raw = os.environ.get("HEADROOM_MEDIA_MAX_EDGE", "").strip()
     if not raw:
         return None
-    try:
-        value = int(raw)
-    except ValueError:
-        raise ValueError(
-            f"HEADROOM_MEDIA_MAX_EDGE={raw!r} is not an integer; set a pixel count such as 1568 or unset it"
-        ) from None
-    if value < 64:
-        raise ValueError(f"HEADROOM_MEDIA_MAX_EDGE={value} is below 64px; set a larger value or unset it")
-    return value
+    if not raw.isdigit() or int(raw) < 64:
+        log.error(
+            "ignoring HEADROOM_MEDIA_MAX_EDGE=%r: expected a pixel count >= 64 such as 1568; "
+            "resizing only to each model's native ceiling",
+            raw,
+        )
+        return None
+    return int(raw)
 
 
 def _gen_audit_enabled() -> bool:

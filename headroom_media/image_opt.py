@@ -29,6 +29,7 @@ import hashlib
 import io
 import math
 import re
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,9 +60,26 @@ DEFAULT_TARGET_EDGE: dict[str, int] = {
     "gemini": 1536,
 }
 
-# Deprecated alias kept for API compatibility; use ``DEFAULT_TARGET_EDGE`` or
-# ``image_target``. Values are fallback targets, not provider ceilings.
-PROVIDER_MAX_EDGE = DEFAULT_TARGET_EDGE
+# Pre-0.2 fixed targets, kept unchanged for API compatibility. Deprecated: these
+# were chosen targets, not provider ceilings; use ``image_target`` instead.
+_LEGACY_PROVIDER_MAX_EDGE: dict[str, int] = {
+    "anthropic": 1568,
+    "openai": 2048,
+    "responses": 2048,
+    "gemini": 1536,
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name == "PROVIDER_MAX_EDGE":
+        warnings.warn(
+            "PROVIDER_MAX_EDGE is deprecated: its values are fixed targets, not provider limits; "
+            "use image_target(provider, model) or DEFAULT_TARGET_EDGE",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return dict(_LEGACY_PROVIDER_MAX_EDGE)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 _SUPPORTED_PROVIDERS = frozenset(DEFAULT_TARGET_EDGE.keys())
 
@@ -84,7 +102,7 @@ class ImageOptReport:
 _CLAUDE_HIGH_RES = (2576, 4784)
 _CLAUDE_STANDARD = (1568, 1568)
 _CLAUDE_PATCH_PX = 28
-_CLAUDE_VERSION_RE = re.compile(r"claude-(?:(?:opus|sonnet|haiku)-)?(\d+)(?:-(\d{1,2}))?(?![\d])")
+_CLAUDE_VERSION_RE = re.compile(r"claude-(?:(?:opus|sonnet|haiku)-)?(\d+)(?:[-.](\d{1,2}))?(?![\d])")
 
 # OpenAI patch models (developers.openai.com/api/docs/guides/images-vision):
 # 32px patches, billed at ceil(patches * 1.2); images over 30,000 patches after
@@ -95,6 +113,7 @@ _OPENAI_MAX_PATCHES = 30_000
 _OPENAI_PATCH_LIMITS: tuple[tuple[str, dict[str, tuple[int, int | None]]], ...] = (
     ("gpt-5.6", {"low": (512, None), "high": (2048, 2500), "original": (65535, None), "auto": (65535, None)}),
     ("gpt-5.5", {"low": (512, None), "high": (2048, 2500), "original": (6000, 10000), "auto": (6000, 10000)}),
+    # gpt-5.4 "low" really is 2048px / 6144 patches per the docs (can exceed "high").
     ("gpt-5.4", {"low": (2048, 6144), "high": (2048, 2500), "original": (6000, 10000), "auto": (2048, 2500)}),
     ("gpt-5.2", {"low": (2048, 6144), "high": (2048, 6144), "original": (2048, 6144), "auto": (2048, 6144)}),
 )
@@ -122,7 +141,7 @@ def _is_claude_high_res(model: str | None) -> bool:
 
 
 def _openai_patch_limit(model: str | None, detail: str) -> tuple[int, int | None] | None:
-    name = (model or "").lower()
+    name = (model or "").lower().rsplit("/", 1)[-1]  # drop router prefixes like "openai/"
     for prefix, limits in _OPENAI_PATCH_LIMITS:
         if name.startswith(prefix):
             return limits.get(detail, limits["auto"])
