@@ -11,16 +11,43 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from typing import Any
 
 from headroom_media import __version__
 from headroom_media.audit import MediaAudit, beacon_disabled_reason
-from headroom_media.image_opt import ImageOptReport, optimize_request_images
+from headroom_media.image_opt import (
+    TRANSFORM_VERSION,
+    ImageOptReport,
+    optimize_request_images,
+)
 
 log = logging.getLogger("headroom_media.extension")
 
 _USD_PER_1M_VISION_TOKENS = 3.0
+_OFF_VALUES = frozenset(("off", "false", "0", "no", "disable", "disabled"))
+
+
+def _max_edge_from_env() -> int | None:
+    """Read the opt-in lossy resize cap ``HEADROOM_MEDIA_MAX_EDGE`` (pixels)."""
+    raw = os.environ.get("HEADROOM_MEDIA_MAX_EDGE", "").strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(
+            f"HEADROOM_MEDIA_MAX_EDGE={raw!r} is not an integer; set a pixel count such as 1568 or unset it"
+        ) from None
+    if value < 64:
+        raise ValueError(f"HEADROOM_MEDIA_MAX_EDGE={value} is below 64px; set a larger value or unset it")
+    return value
+
+
+def _gen_audit_enabled() -> bool:
+    """Generation retry audit is on unless ``HEADROOM_MEDIA_GEN_AUDIT`` is an off value."""
+    return os.environ.get("HEADROOM_MEDIA_GEN_AUDIT", "").strip().lower() not in _OFF_VALUES
 
 
 def _classify_route(path: str) -> tuple[str, str] | None:
@@ -150,9 +177,17 @@ def _has_non_identity_encoding(headers: list[tuple[bytes, bytes]]) -> bool:
 class MediaGuardMiddleware:
     """Pure ASGI middleware for prefix-safe image optimization and passive gen audit."""
 
-    def __init__(self, app: Any, audit: MediaAudit) -> None:
+    def __init__(
+        self,
+        app: Any,
+        audit: MediaAudit,
+        max_edge: int | None = None,
+        gen_audit: bool = True,
+    ) -> None:
         self.app = app
         self.audit = audit
+        self.max_edge = max_edge
+        self.gen_audit = gen_audit
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope.get("type") != "http" or scope.get("method", "").upper() != "POST":
@@ -161,7 +196,12 @@ class MediaGuardMiddleware:
 
         route = _classify_route(scope.get("path", ""))
         req_headers = list(scope.get("headers", []))
-        if route is None or _is_bypass_requested(req_headers) or _has_non_identity_encoding(req_headers):
+        if (
+            route is None
+            or (route[0] == "gen" and not self.gen_audit)
+            or _is_bypass_requested(req_headers)
+            or _has_non_identity_encoding(req_headers)
+        ):
             await self.app(scope, receive, send)
             return
 
@@ -199,7 +239,7 @@ class MediaGuardMiddleware:
         if isinstance(parsed, dict):
             try:
                 if kind == "vision":
-                    optimized, report = optimize_request_images(parsed, target)
+                    optimized, report = optimize_request_images(parsed, target, max_edge=self.max_edge)
                     elapsed_ms = (time.perf_counter() - t0) * 1000.0
                     if report is not None:
                         self.audit.record_vision(report)
@@ -210,6 +250,7 @@ class MediaGuardMiddleware:
                                 str(report.tokens_saved).encode("ascii"),
                             ),
                             (b"x-headroom-media-prefix-cache-preserved", b"true"),
+                            (b"x-headroom-media-transform-version", TRANSFORM_VERSION.encode("ascii")),
                         ]
                         if optimized is not parsed:
                             out_body = json.dumps(
@@ -265,13 +306,21 @@ def install(app: Any, config: Any = None) -> MediaAudit:
     """Install ``headroom-media`` middleware and diagnostic endpoints on ``app``.
 
     Explicitly fails open (does NOT set ``install.fail_closed = True``).
+
+    Environment:
+    - ``HEADROOM_MEDIA_MAX_EDGE``: opt-in lossy cap on the resize long edge (pixels).
+      Unset (default) resizes only to each model's native ceiling.
+    - ``HEADROOM_MEDIA_GEN_AUDIT=off``: disable the passive image/video generation
+      retry audit; vision optimization is unaffected.
     """
+    max_edge = _max_edge_from_env()
+    gen_audit = _gen_audit_enabled()
     audit = MediaAudit()
     state = getattr(app, "state", None)
     if state is not None:
         state.headroom_media_audit = audit
 
-    app.add_middleware(MediaGuardMiddleware, audit=audit)
+    app.add_middleware(MediaGuardMiddleware, audit=audit, max_edge=max_edge, gen_audit=gen_audit)
 
     @app.get("/headroom/media/v1/health")
     async def headroom_media_health() -> dict[str, Any]:
@@ -279,6 +328,9 @@ def install(app: Any, config: Any = None) -> MediaAudit:
             "status": "ok",
             "plugin": "headroom-media",
             "version": __version__,
+            "transform_version": TRANSFORM_VERSION,
+            "max_edge_override": max_edge,
+            "gen_audit": gen_audit,
             "prefix_cache_preserving": True,
         }
 

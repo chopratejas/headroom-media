@@ -1,10 +1,17 @@
 """Prefix-cache-preserving image optimizer for LLM vision requests.
 
-Prefix-monotonicity guarantee (safe in Headroom ``cache_mode``):
+Prefix-monotonicity (safe in Headroom ``cache_mode``):
 - Applies a strictly left-to-right, stateless, deterministic transform across
   all turns so that for any growing conversation transcript
   ``T_k = [m_0, ..., m_k]`` replayed by the client:
-      ``optimize(T_k)[:k] == optimize(T_{k-1})``  (bit-for-bit identical!)
+      ``optimize(T_k)[:k] == optimize(T_{k-1})``  (byte-identical)
+- The guarantee holds for a fixed ``TRANSFORM_VERSION``, configuration
+  (``max_edge``), model id, and Pillow encoder. Changing any of these can change
+  the bytes sent upstream and costs one prompt-cache miss for the conversation.
+- Resize targets default to each model's documented native ceiling (the size the
+  provider would downscale to anyway), so the model sees the same pixels it
+  would have seen without this plugin. A lower ``max_edge`` is an opt-in,
+  lossy cost/accuracy trade-off.
 - Never modifies ``cache_control`` markers, tool IDs, or non-image blocks.
 - Supports all major coding & agent harnesses:
   - Claude Code / Anthropic ``/v1/messages`` (``user`` + nested ``tool_result``)
@@ -37,14 +44,26 @@ _PDF_TOKENS_PER_PAGE: dict[str, int] = {
     "gemini": 258,
 }
 
-PROVIDER_MAX_EDGE: dict[str, int] = {
-    "anthropic": 1568,
+# Bump whenever a change alters the bytes this module emits for the same input
+# and configuration (resize rule, encoder settings, duplicate notes). Clients see
+# it in the ``x-headroom-media-transform-version`` response header.
+TRANSFORM_VERSION = "2"
+
+# Fallback resize targets used when the request's model is unknown. These are
+# chosen targets, not provider limits: for known models ``image_target`` returns
+# the model's documented native ceiling instead.
+DEFAULT_TARGET_EDGE: dict[str, int] = {
+    "anthropic": 2576,
     "openai": 2048,
     "responses": 2048,
     "gemini": 1536,
 }
 
-_SUPPORTED_PROVIDERS = frozenset(PROVIDER_MAX_EDGE.keys())
+# Deprecated alias kept for API compatibility; use ``DEFAULT_TARGET_EDGE`` or
+# ``image_target``. Values are fallback targets, not provider ceilings.
+PROVIDER_MAX_EDGE = DEFAULT_TARGET_EDGE
+
+_SUPPORTED_PROVIDERS = frozenset(DEFAULT_TARGET_EDGE.keys())
 
 
 @dataclass(frozen=True)
@@ -59,28 +78,148 @@ class ImageOptReport:
     tokens_saved: int
     prefix_cache_preserved: bool = True
 
+# Anthropic vision tiers (platform.claude.com/docs/en/build-with-claude/vision):
+# Claude 4.7 and later process up to 2576px / 4784 visual tokens; earlier models
+# up to 1568px / 1568 tokens. One visual token is a 28x28 patch.
+_CLAUDE_HIGH_RES = (2576, 4784)
+_CLAUDE_STANDARD = (1568, 1568)
+_CLAUDE_PATCH_PX = 28
+_CLAUDE_VERSION_RE = re.compile(r"claude-(?:(?:opus|sonnet|haiku)-)?(\d+)(?:-(\d{1,2}))?(?![\d])")
+
+# OpenAI patch models (developers.openai.com/api/docs/guides/images-vision):
+# 32px patches, billed at ceil(patches * 1.2); images over 30,000 patches after
+# resizing are rejected. Values: (max_edge, max_patches or None).
+_OPENAI_PATCH_PX = 32
+_OPENAI_PATCH_MULTIPLIER = 1.2
+_OPENAI_MAX_PATCHES = 30_000
+_OPENAI_PATCH_LIMITS: tuple[tuple[str, dict[str, tuple[int, int | None]]], ...] = (
+    ("gpt-5.6", {"low": (512, None), "high": (2048, 2500), "original": (65535, None), "auto": (65535, None)}),
+    ("gpt-5.5", {"low": (512, None), "high": (2048, 2500), "original": (6000, 10000), "auto": (6000, 10000)}),
+    ("gpt-5.4", {"low": (2048, 6144), "high": (2048, 2500), "original": (6000, 10000), "auto": (2048, 2500)}),
+    ("gpt-5.2", {"low": (2048, 6144), "high": (2048, 6144), "original": (2048, 6144), "auto": (2048, 6144)}),
+)
+
+
+@dataclass(frozen=True)
+class ImageTarget:
+    """Largest image a model processes natively: long edge plus optional patch budget."""
+
+    max_edge: int
+    max_patches: int | None = None
+    patch_px: int = 1
+
+
+def _is_claude_high_res(model: str | None) -> bool:
+    """Return True unless ``model`` is a known pre-4.7 Claude model (unknown -> high-res)."""
+    if not model:
+        return True
+    m = _CLAUDE_VERSION_RE.search(model.lower())
+    if m is None:
+        return True
+    major = int(m.group(1))
+    minor = int(m.group(2)) if m.group(2) else 0
+    return (major, minor) >= (4, 7)
+
+
+def _openai_patch_limit(model: str | None, detail: str) -> tuple[int, int | None] | None:
+    name = (model or "").lower()
+    for prefix, limits in _OPENAI_PATCH_LIMITS:
+        if name.startswith(prefix):
+            return limits.get(detail, limits["auto"])
+    return None
+
+
+def image_target(
+    provider: str,
+    model: str | None = None,
+    *,
+    detail: str = "auto",
+    max_edge: int | None = None,
+) -> ImageTarget:
+    """Resize target for one image: the model's native ceiling, capped by ``max_edge``.
+
+    Without ``max_edge`` the target is the size the provider would downscale to
+    anyway, so resizing changes payload size but not what the model sees.
+    ``max_edge`` lowers the long edge further (lossy, opt-in).
+    """
+    prov = provider.lower().strip()
+    target = ImageTarget(DEFAULT_TARGET_EDGE.get(prov, 2048))
+    if prov == "anthropic":
+        edge, tokens = _CLAUDE_HIGH_RES if _is_claude_high_res(model) else _CLAUDE_STANDARD
+        target = ImageTarget(edge, tokens, _CLAUDE_PATCH_PX)
+    elif prov in ("openai", "responses"):
+        limit = _openai_patch_limit(model, detail)
+        if limit is not None:
+            target = ImageTarget(limit[0], limit[1] or _OPENAI_MAX_PATCHES, _OPENAI_PATCH_PX)
+    if max_edge is not None and max_edge < target.max_edge:
+        target = ImageTarget(max_edge, target.max_patches, target.patch_px)
+    return target
+
+
+def _fits(width: int, height: int, target: ImageTarget) -> bool:
+    if max(width, height) > target.max_edge:
+        return False
+    if target.max_patches is None:
+        return True
+    p = target.patch_px
+    return math.ceil(width / p) * math.ceil(height / p) <= target.max_patches
+
+
+def fit_size(width: int, height: int, target: ImageTarget) -> tuple[int, int]:
+    """Largest aspect-preserving size within ``target``; never upscales.
+
+    Matches Anthropic's documented resize rule (reference ``resized_size`` in the
+    vision-coordinates guide), so an image resized here is not resized again by
+    the API and returned coordinates refer to the same pixel grid.
+    """
+    if _fits(width, height, target):
+        return width, height
+    if height > width:
+        h, w = fit_size(height, width, target)
+        return w, h
+    aspect = width / height
+    lo, hi = 1, width  # lo always fits; hi never fits
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if _fits(mid, max(round(mid / aspect), 1), target):
+            lo = mid
+        else:
+            hi = mid
+    return lo, max(round(lo / aspect), 1)
+
 
 def estimate_image_tokens(
     width: int,
     height: int,
     provider: str,
     *,
-    detail: str = "high",
+    detail: str = "auto",
+    model: str | None = None,
 ) -> int:
-    """Estimate vision token cost for a single image on the given provider."""
+    """Estimate billed vision tokens for one image after the provider's own resize."""
     w = max(1, int(width))
     h = max(1, int(height))
     prov = provider.lower().strip()
 
     if prov == "anthropic":
-        return max(1, math.ceil((w * h) / 750))
+        target = image_target(prov, model)
+        fw, fh = fit_size(w, h, target)
+        return math.ceil(fw / _CLAUDE_PATCH_PX) * math.ceil(fh / _CLAUDE_PATCH_PX)
 
     if prov in ("openai", "responses"):
+        if _openai_patch_limit(model, detail) is not None:
+            fw, fh = fit_size(w, h, image_target(prov, model, detail=detail))
+            patches = math.ceil(fw / _OPENAI_PATCH_PX) * math.ceil(fh / _OPENAI_PATCH_PX)
+            return math.ceil(patches * _OPENAI_PATCH_MULTIPLIER)
+        # Tile-based models (gpt-4o family): fit 2048x2048, then shortest side 768.
         if detail == "low":
             return 85
-        tiles_w = math.ceil(w / 512)
-        tiles_h = math.ceil(h / 512)
-        return 85 + 170 * tiles_w * tiles_h
+        fw, fh = fit_size(w, h, ImageTarget(2048))
+        short = min(fw, fh)
+        if short > 768:
+            scale = 768 / short
+            fw, fh = math.floor(fw * scale), math.floor(fh * scale)
+        return 85 + 170 * math.ceil(fw / 512) * math.ceil(fh / 512)
 
     if prov == "gemini":
         if max(w, h) <= 384:
@@ -126,9 +265,9 @@ def _image_dimensions(raw: bytes) -> tuple[int, int] | None:
 def _downscale_image(
     raw: bytes,
     mime_type: str,
-    max_edge: int,
+    target: ImageTarget,
 ) -> tuple[bytes, str, int, int] | None:
-    """Downscale ``raw`` if ``max(w, h) > max_edge`` using LANCZOS. Never upscales."""
+    """Downscale ``raw`` to ``fit_size(target)`` using LANCZOS. Never upscales."""
     try:
         with Image.open(io.BytesIO(raw)) as img:
             # Never corrupt animated GIF/WebP/APNG frames into a single static frame.
@@ -138,13 +277,10 @@ def _downscale_image(
             fmt = (img.format or "").upper()
             transposed = ImageOps.exif_transpose(img)
             orig_w, orig_h = transposed.size
-            longest = max(orig_w, orig_h)
-            if longest <= max_edge:
+            new_w, new_h = fit_size(orig_w, orig_h, target)
+            if (new_w, new_h) == (orig_w, orig_h):
                 return None
 
-            scale = max_edge / float(longest)
-            new_w = max(1, round(orig_w * scale))
-            new_h = max(1, round(orig_h * scale))
             resized = transposed.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
             out_mime = mime_type.lower().strip()
@@ -199,7 +335,7 @@ def _extract_block_image(
         parsed = _parse_data_url(img_url.get("url", ""))
         if parsed is None:
             return None
-        detail = str(img_url.get("detail", "high")).lower()
+        detail = str(img_url.get("detail", "auto")).lower()
         return parsed[0], parsed[1], detail
 
     if provider == "responses":
@@ -207,7 +343,7 @@ def _extract_block_image(
         if btype not in ("input_image", "computer_screenshot"):
             return None
         img_url = block.get("image_url")
-        detail = str(block.get("detail", "high")).lower()
+        detail = str(block.get("detail", "auto")).lower()
         if isinstance(img_url, dict):
             detail = str(img_url.get("detail", detail)).lower()
             img_url = img_url.get("url", "")
@@ -471,6 +607,8 @@ def _is_optimizable_turn(turn: Any, provider: str) -> bool:
 def optimize_request_images(
     data: dict[str, Any],
     provider: str,
+    *,
+    max_edge: int | None = None,
 ) -> tuple[dict[str, Any], ImageOptReport | None]:
     """Deterministically optimize inline images left-to-right, preserving prefix cache.
 
@@ -485,6 +623,9 @@ def optimize_request_images(
     (OpenAI ``/v1/responses`` + ``function_call_output`` + ``computer_call_output``),
     OpenCode / Cursor / Cline (OpenAI ``/v1/chat/completions`` ``user`` + ``tool``),
     and Gemini CLI (``:generateContent`` + ``functionResponse``).
+
+    Oversized images are resized to ``image_target(provider, data["model"])``:
+    the model's native ceiling by default, or lower when ``max_edge`` is set.
     """
     prov = provider.lower().strip()
     if prov not in _SUPPORTED_PROVIDERS or not isinstance(data, dict):
@@ -505,7 +646,7 @@ def optimize_request_images(
 
     seen_hashes: set[str] = set()
     seen_pdf_hashes: set[str] = set()
-    max_edge = PROVIDER_MAX_EDGE[prov]
+    model = data.get("model") if isinstance(data.get("model"), str) else None
 
     def _process_block(block: Any, *, allow_duplicate_note: bool = True) -> tuple[Any, bool]:
         nonlocal images_seen, exact_duplicates_removed, oversized_resized
@@ -580,7 +721,7 @@ def optimize_request_images(
             return block, False
 
         images_seen += 1
-        orig_tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail)
+        orig_tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
         baseline_tokens += orig_tok
 
         digest = hashlib.sha256(raw).hexdigest()
@@ -590,12 +731,13 @@ def optimize_request_images(
 
         seen_hashes.add(digest)
 
-        if max(dims[0], dims[1]) > max_edge:
-            resized = _downscale_image(raw, mime_type, max_edge)
+        target = image_target(prov, model, detail=detail, max_edge=max_edge)
+        if not _fits(dims[0], dims[1], target):
+            resized = _downscale_image(raw, mime_type, target)
             if resized is not None:
                 new_raw, new_mime, new_w, new_h = resized
                 new_b64 = base64.b64encode(new_raw).decode("ascii")
-                new_tok = estimate_image_tokens(new_w, new_h, prov, detail=detail)
+                new_tok = estimate_image_tokens(new_w, new_h, prov, detail=detail, model=model)
                 oversized_resized += 1
                 optimized_tokens += new_tok
                 return _make_resized_block(block, prov, new_b64, new_mime), True
@@ -633,7 +775,7 @@ def optimize_request_images(
                     continue
                 images_seen += 1
                 seen_hashes.add(hashlib.sha256(raw).hexdigest())
-                tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail)
+                tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
                 baseline_tokens += tok
                 optimized_tokens += tok
             return turn, False
@@ -668,7 +810,7 @@ def optimize_request_images(
                         if dims is not None:
                             images_seen += 1
                             seen_hashes.add(hashlib.sha256(raw).hexdigest())
-                            tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail)
+                            tok = estimate_image_tokens(dims[0], dims[1], prov, detail=detail, model=model)
                             baseline_tokens += tok
                             optimized_tokens += tok
             return turn, False

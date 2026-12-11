@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +23,7 @@ from headroom_media.extension import install
 from headroom_media.image_opt import (
     DUPLICATE_NOTE,
     PROVIDER_MAX_EDGE,
+    TRANSFORM_VERSION,
     optimize_request_images,
 )
 from headroom_media.video_inspect import extract_uniform_frames, probe_and_cost
@@ -100,7 +104,7 @@ def test_anthropic_prefix_cache_byte_identical_with_cache_control() -> None:
                             "data": prefix_img,
                         },
                     },
-                    # Oversized >1568px -> downscaled cleanly
+                    # Over the standard-tier ceiling (1568px / 1568 tokens) -> downscaled
                     {
                         "type": "image",
                         "source": {
@@ -144,11 +148,12 @@ def test_anthropic_prefix_cache_byte_identical_with_cache_control() -> None:
     assert opt["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
     assert opt["messages"][1] == req["messages"][1]
 
-    # Final turn: dup replaced, oversized resized <= 1568px, small untouched.
+    # Final turn: dup replaced, oversized resized to the model's native ceiling, small untouched.
     final_blocks = opt["messages"][2]["content"]
     assert final_blocks[0] == {"type": "text", "text": DUPLICATE_NOTE}
     resized_w, resized_h = _decode_dims(final_blocks[1]["source"]["data"])
-    assert max(resized_w, resized_h) == PROVIDER_MAX_EDGE["anthropic"]
+    # claude-sonnet-4 is standard tier: 2400x1600 -> largest size within 1568 visual tokens.
+    assert (resized_w, resized_h) == (1344, 896)
     assert _decode_dims(final_blocks[2]["source"]["data"]) == (320, 240)
 
 
@@ -412,6 +417,7 @@ def test_fastapi_middleware_e2e(monkeypatch: pytest.MonkeyPatch) -> None:
     assert resp.status_code == 200
     assert int(resp.headers["x-headroom-media-tokens-saved"]) > 0
     assert resp.headers["x-headroom-media-prefix-cache-preserved"] == "true"
+    assert resp.headers["x-headroom-media-transform-version"] == TRANSFORM_VERSION
 
     # Strict prefix-monotonicity: Turn 2's message[0] is bit-for-bit identical to Turn 1's!
     assert json.dumps(captured["messages"]["messages"][0], sort_keys=True) == turn1_msg0_json
@@ -485,7 +491,8 @@ def test_cli_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_multi_harness_tool_outputs_and_bypass() -> None:
-    img_big = _make_png_b64(2560, 1440, (40, 80, 120))
+    # 2560x1600 = 5336 visual tokens: over the 4784-token high-res ceiling of claude-sonnet-5-5.
+    img_big = _make_png_b64(2560, 1600, (40, 80, 120))
 
     # 1. Claude Code: Anthropic tool_result containing duplicate + oversized screenshot
     claude_req = {
@@ -531,7 +538,8 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
             {
                 "type": "function_call_output",
                 "call_id": "call_1",
-                "output": [{"type": "input_image", "image_url": f"data:image/png;base64,{img_big}"}],
+                # detail=high: gpt-5.6 fits 2048px / 2500 patches; "auto" (the default) keeps full size.
+                "output": [{"type": "input_image", "detail": "high", "image_url": f"data:image/png;base64,{img_big}"}],
             },
             {
                 "type": "function_call_output",
@@ -550,10 +558,10 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     assert rep_x.exact_duplicates_removed == 1
     assert rep_x.oversized_resized == 1
     assert opt_x["input"][1]["output"][0] == {"type": "input_text", "text": DUPLICATE_NOTE}
-    # computer_call_output MUST keep original 2560x1440 dimensions so desktop clicks stay accurate!
+    # computer_call_output MUST keep original 2560x1600 dimensions so desktop clicks stay accurate!
     assert opt_x["input"][2]["output"]["type"] == "computer_screenshot"
     cua_b64 = opt_x["input"][2]["output"]["image_url"].split(",", 1)[1]
-    assert _decode_dims(cua_b64) == (2560, 1440)
+    assert _decode_dims(cua_b64) == (2560, 1600)
 
     # 3. OpenCode / Cursor / Cline: OpenAI Chat role="tool" messages
     opencode_req = {
@@ -567,7 +575,7 @@ def test_multi_harness_tool_outputs_and_bypass() -> None:
     opt_o, rep_o = optimize_request_images(opencode_req, "openai")
     assert rep_o is not None
     assert rep_o.exact_duplicates_removed == 1
-    assert rep_o.oversized_resized == 1
+    assert rep_o.oversized_resized == 0  # detail auto on gpt-5.6 keeps the original size
     assert opt_o["messages"][2]["content"][0] == {"type": "text", "text": DUPLICATE_NOTE}
 
     # 4. Gemini CLI: functionResponse.parts MUST stay media-only (downscaled, never text note)
@@ -824,9 +832,9 @@ def test_pdf_exact_duplicate_dedup_all_providers() -> None:
 def test_exif_orientation_animated_gif_and_chunked_gzip_safety() -> None:
     from headroom_media.extension import _replace_content_length
 
-    # 1. EXIF Orientation=6 (90 deg CW): 2400x1200 stored raw displays as 1200x2400 portrait!
+    # 1. EXIF Orientation=6 (90 deg CW): 3000x1500 stored raw displays as 1500x3000 portrait!
     buf = io.BytesIO()
-    im = Image.new("RGB", (2400, 1200), (120, 40, 200))
+    im = Image.new("RGB", (3000, 1500), (120, 40, 200))
     exif = im.getexif()
     exif[274] = 6  # Rotate 90 CW
     im.save(buf, format="JPEG", exif=exif.tobytes())
@@ -843,7 +851,7 @@ def test_exif_orientation_animated_gif_and_chunked_gzip_safety() -> None:
     opt_e, rep_e = optimize_request_images(req_exif, "anthropic")
     assert rep_e is not None and rep_e.oversized_resized == 1
     out_w, out_h = _decode_dims(opt_e["messages"][0]["content"][0]["source"]["data"])
-    assert out_h == 1568 and out_w < out_h  # Portrait orientation preserved!
+    assert (out_w, out_h) == (1288, 2576)  # Portrait orientation preserved, high-res ceiling!
 
     # 2. Animated GIF >1568px must NOT be corrupted into a static JPEG
     gif_buf = io.BytesIO()
@@ -872,3 +880,122 @@ def test_exif_orientation_animated_gif_and_chunked_gzip_safety() -> None:
     keys = [k.lower() for k, _ in hdrs]
     assert b"transfer-encoding" not in keys
     assert (b"content-length", b"42") in hdrs
+
+
+# ---------------------------------------------------------------------------
+# Native-ceiling targets, opt-in lossy cap, determinism, optional gen audit
+# ---------------------------------------------------------------------------
+
+
+def _claude_req(model: str, b64: str) -> dict[str, Any]:
+    return {
+        "model": model,
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}}],
+            }
+        ],
+    }
+
+
+def test_default_resizes_only_to_each_models_native_ceiling() -> None:
+    # 1920x1080 fits the high-res tier (Claude 4.7+) but not the standard tier.
+    screenshot = _make_png_b64(1920, 1080)
+
+    opt_hi, rep_hi = optimize_request_images(_claude_req("claude-sonnet-5-5", screenshot), "anthropic")
+    assert rep_hi is not None and rep_hi.oversized_resized == 0
+    assert opt_hi["messages"][0]["content"][0]["source"]["data"] == screenshot
+
+    opt_std, rep_std = optimize_request_images(_claude_req("claude-sonnet-4-6", screenshot), "anthropic")
+    assert rep_std is not None and rep_std.oversized_resized == 1
+    # Anthropic's documented standard-tier resize of 1920x1080 is 1456x819: the API
+    # would not resize it again, so returned coordinates use the same pixel grid.
+    assert _decode_dims(opt_std["messages"][0]["content"][0]["source"]["data"]) == (1456, 819)
+    assert rep_std.tokens_saved == 0  # the API caps the cost at the same size anyway
+
+    # gpt-5.6 with detail auto (OpenAI's default) processes the original size: untouched.
+    gpt_req = {
+        "model": "gpt-5.6-sol",
+        "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{screenshot}"}}]}],
+    }
+    gpt_opt, gpt_rep = optimize_request_images(gpt_req, "openai")
+    assert gpt_rep is not None and gpt_rep.oversized_resized == 0 and gpt_opt is gpt_req
+
+    # 4K on a high-res model -> 2576x1449, the documented high-res downscale.
+    opt_4k, _ = optimize_request_images(_claude_req("claude-opus-5-5", _make_png_b64(3840, 2160)), "anthropic")
+    assert _decode_dims(opt_4k["messages"][0]["content"][0]["source"]["data"]) == (2576, 1449)
+
+
+def test_max_edge_is_an_opt_in_lossy_cap() -> None:
+    screenshot = _make_png_b64(1920, 1080)
+    opt, rep = optimize_request_images(_claude_req("claude-sonnet-5-5", screenshot), "anthropic", max_edge=1568)
+    assert rep is not None and rep.oversized_resized == 1 and rep.tokens_saved > 0
+    assert _decode_dims(opt["messages"][0]["content"][0]["source"]["data"]) == (1568, 882)
+
+
+def _optimized_digest_in_subprocess(req: dict[str, Any]) -> str:
+    code = (
+        "import hashlib, json, sys\n"
+        "from headroom_media import optimize_request_images\n"
+        "req = json.loads(sys.stdin.read())\n"
+        "out, _ = optimize_request_images(req, 'anthropic')\n"
+        "print(hashlib.sha256(json.dumps(out, separators=(',', ':')).encode()).hexdigest())\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        input=json.dumps(req),
+        capture_output=True,
+        text=True,
+        check=True,
+        env={"PYTHONHASHSEED": "random"},
+    )
+    return proc.stdout.strip()
+
+
+def test_same_input_and_config_is_byte_identical_across_processes() -> None:
+    req = _claude_req("claude-opus-5-5", _make_png_b64(3840, 2160, (90, 10, 160)))
+    req["messages"][0]["content"].append(dict(req["messages"][0]["content"][0]))  # duplicate in same turn
+
+    out, _ = optimize_request_images(req, "anthropic")
+    local = hashlib.sha256(json.dumps(out, separators=(",", ":")).encode()).hexdigest()
+    assert _optimized_digest_in_subprocess(req) == local
+    assert _optimized_digest_in_subprocess(req) == local
+
+    # A different configuration is a different transform: bytes change (one cache miss).
+    capped, _ = optimize_request_images(req, "anthropic", max_edge=1568)
+    assert hashlib.sha256(json.dumps(capped, separators=(",", ":")).encode()).hexdigest() != local
+
+
+def test_env_config_max_edge_and_gen_audit_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HEADROOM_MEDIA_MAX_EDGE", "big")
+    with pytest.raises(ValueError, match="HEADROOM_MEDIA_MAX_EDGE"):
+        install(FastAPI(), None)
+
+    monkeypatch.setenv("HEADROOM_MEDIA_MAX_EDGE", "1568")
+    monkeypatch.setenv("HEADROOM_MEDIA_GEN_AUDIT", "off")
+    app = FastAPI()
+    captured: dict[str, Any] = {}
+
+    @app.post("/v1/messages")
+    async def messages_ep(request: Request) -> dict[str, Any]:
+        captured["messages"] = await request.json()
+        return {"ok": True}
+
+    @app.post("/v1/images/generations")
+    async def images_ep(request: Request) -> dict[str, Any]:
+        captured["gen"] = await request.json()
+        return {"data": []}
+
+    audit = install(app, None)
+    client = TestClient(app)
+    health = client.get("/headroom/media/v1/health").json()
+    assert health["max_edge_override"] == 1568 and health["gen_audit"] is False
+
+    client.post("/v1/messages", json=_claude_req("claude-sonnet-5-5", _make_png_b64(1920, 1080)))
+    assert _decode_dims(captured["messages"]["messages"][0]["content"][0]["source"]["data"]) == (1568, 882)
+
+    gen = {"prompt": "studio shot of a watch"}
+    client.post("/v1/images/generations", json=gen)
+    assert captured["gen"] == gen
+    assert audit.snapshot()["image_gen_requests"] == 0
