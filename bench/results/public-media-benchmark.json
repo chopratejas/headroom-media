@@ -1,0 +1,5318 @@
+{
+  "benchmark": "headroom-media-public-live-benchmark",
+  "timestamp_utc": "2026-12-10T01:08:08.899677+00:00",
+  "models": {
+    "anthropic": "claude-sonnet-5-5",
+    "openai": "gpt-5.6-sol"
+  },
+  "datasets": [
+    {
+      "workload": "A_screenspot_pro",
+      "huggingface_id": "likaixin/ScreenSpot-Pro",
+      "license": "MIT",
+      "description": "12 real 2.5K\u20135K Retina UI/IDE screenshots with bounding-box grounding labels"
+    },
+    {
+      "workload": "B_docvqa",
+      "huggingface_id": "nielsr/docvqa_1200_examples",
+      "license": "Public Research / UCSF Industry Documents Library (DocVQA)",
+      "description": "12 real >2048px scanned document images with exact ground-truth QA answers"
+    },
+    {
+      "workload": "C_multimodal_mind2web",
+      "huggingface_id": "osunlp/Multimodal-Mind2Web",
+      "license": "OpenRAIL",
+      "description": "3 real multi-turn web agent sessions (5 turns each) testing prefix-cache preservation + duplicate omission + oversized downscaling"
+    }
+  ],
+  "workload_a_screenspot_pro": {
+    "dataset_id": "likaixin/ScreenSpot-Pro",
+    "license": "MIT",
+    "num_samples": 12,
+    "providers": {
+      "anthropic": {
+        "model": "claude-sonnet-5-5",
+        "summary": {
+          "total_samples": 12,
+          "raw_succeeded": 11,
+          "raw_rejected_errors": 1,
+          "headroom_media_succeeded": 12,
+          "paired_samples": 11,
+          "all_samples_raw_payload_bytes": 54248005,
+          "all_samples_opt_payload_bytes": 17234865,
+          "all_samples_payload_reduction_pct": 68.2,
+          "paired_raw_payload_bytes": 43460837,
+          "paired_opt_payload_bytes": 15545553,
+          "paired_payload_reduction_pct": 64.2,
+          "paired_raw_input_tokens": 53595,
+          "paired_opt_input_tokens": 22213,
+          "paired_token_reduction_pct": 58.6,
+          "paired_raw_avg_latency_ms": 6681.7,
+          "paired_opt_avg_latency_ms": 3024.8,
+          "paired_latency_reduction_pct": 54.7,
+          "paired_raw_strict_acc": 72.7,
+          "paired_opt_strict_acc": 54.5,
+          "paired_raw_relaxed_acc": 81.8,
+          "paired_opt_relaxed_acc": 72.7,
+          "all_opt_strict_acc": 50.0
+        },
+        "samples": [
+          {
+            "id": "vscode_macos_0",
+            "app": "vscode_macos",
+            "resolution": "2560x1664",
+            "raw_file_bytes": 1376450,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5680,
+              "optimized_tokens": 2131,
+              "tokens_saved": 3549,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 190, \"y\": 120}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 190, \"y\": 120}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4869,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4869,
+              "output_tokens": 15,
+              "cost_usd": 0.014832,
+              "payload_bytes": 1835694,
+              "latency_ms": 2626.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  486.4,
+                  199.7
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "The Refresh Explorer button is in the toolbar next to the VIDEOAUTOBENCH header, at about (298, 122) in the image. The image is 1568 wide and 1019 tall,",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The Refresh Explorer button is in the toolbar next to the VIDEOAUTOBENCH header, at about (298, 122) in the image. The image is 1568 wide and 1019 tall,"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2181,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 64,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2181,
+              "output_tokens": 64,
+              "cost_usd": 0.007503,
+              "payload_bytes": 1394558,
+              "latency_ms": 6452.4,
+              "score": {
+                "parsed": false,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": null
+              }
+            }
+          },
+          {
+            "id": "vscode_macos_1",
+            "app": "vscode_macos",
+            "resolution": "2560x1664",
+            "raw_file_bytes": 988355,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5680,
+              "optimized_tokens": 2131,
+              "tokens_saved": 3549,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 430, \"y\": 338}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 430, \"y\": 338}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4875,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4875,
+              "output_tokens": 15,
+              "cost_usd": 0.01485,
+              "payload_bytes": 1318261,
+              "latency_ms": 2208.3,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1100.8,
+                  562.4
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 429, \"y\": 338}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 429, \"y\": 338}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2187,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2187,
+              "output_tokens": 15,
+              "cost_usd": 0.006786,
+              "payload_bytes": 1129985,
+              "latency_ms": 2022.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1098.2,
+                  562.4
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "pycharm_macos_0",
+            "app": "pycharm_macos",
+            "resolution": "5120x2880",
+            "raw_file_bytes": 5535619,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 19661,
+              "optimized_tokens": 1844,
+              "tokens_saved": 17817,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 470, \"y\": 118}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 470, \"y\": 118}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4886,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4886,
+              "output_tokens": 15,
+              "cost_usd": 0.014883,
+              "payload_bytes": 7381241,
+              "latency_ms": 12549.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2406.4,
+                  339.8
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "The error and warning indicator is at the top right of the editor, showing \"56\" errors and \"28\" warnings.\n\n{\"x\": 480, \"y\": 118}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The error and warning indicator is at the top right of the editor, showing \"56\" errors and \"28\" warnings.\n\n{\"x\": 480, \"y\": 118}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1894,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 49,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1894,
+              "output_tokens": 49,
+              "cost_usd": 0.006417,
+              "payload_bytes": 1254393,
+              "latency_ms": 2265.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2457.6,
+                  339.8
+                ],
+                "dist_pct_diag": 0.64
+              }
+            }
+          },
+          {
+            "id": "pycharm_macos_1",
+            "app": "pycharm_macos",
+            "resolution": "5120x2880",
+            "raw_file_bytes": 8090068,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 19661,
+              "optimized_tokens": 1844,
+              "tokens_saved": 17817,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": false,
+              "status_code": 400,
+              "error": "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.0.content.0.image.source.base64: image exceeds 10 MB maximum: 10786760 bytes > 10485760 bytes\"},\"request_id\":\"req_011Chs98c1JKkUvbr4YDqr1M\"}",
+              "payload_bytes": 10787168,
+              "latency_ms": 14895.6,
+              "score": null
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "",
+              "content": [
+                {
+                  "type": "thinking",
+                  "thinking": "",
+                  "signature": "CAQSmgYKEAgUGAI4AUIIdGhpbmtpbmcSDIvgSV5EtdvgkrfhIhoM1k0t1HFynGrAOOBjIjDhtxLMPuLehUc2L/nqrywaXZEXUkW2Et45YWRuKJcQT3+yyeTxuByY3ZUBjVlm3CMqtwUCuTouf75XqmQMCdzGdeDp6gNxTrK91tQjJYYv/u0pLenyDserzkRnixXh+89S+nJuPHZSoCv/dJTtvuPZWHMUsV784d/N1aTdbs3gGR6tpt4RM/+3T6/Xw79kyGq9GpBRyEvt3raOUOLHAoy/3GgaTXfgt74qLGHaiz29BiuZ7xJfiepdio0hTI5jxlhd3Z0eTNAHlYC30dM4ViMjIzNddKwfekcaWTm8qxh/wLWHJeu7DwKLvCP2vUwaihBKiM7ubhbB0yv1AfxIvKMoDVJ71HQCDhLoYgN1IyS1qW3duk43KJ+8U9hv+VdQdyYIX62AmANZ/k4tM4dKfNI726cizj8abSr7nWPo9ToBhkf67tGypoE1L/ke1Pnv4xY07B46RhxYrZ9WLbBsYMMNM0CNR+dolStYKpd4k8bhPFoa0gLSzugBtYjmBet5LChKgNGNmOPehcqIlUwb+OrerBBjejeH/EuHDCKcSO4+Q7tZOQScX3YuXHRvyVAx8mWjlK13OkBYPNsk6u6oL2gTKP1FJTiHmq7mekHHKnji7CVY6Az+25XICFS2E2N8sgAb6xpaXI+NYKTkGKdOCoLGeIjajfn6+4YbteoFQQzrkx7WLgCTXvMDy4y1PQ8xAy5HWwKqc75Zqg/NKmNr+76GkaQfHmX+1a7KZMaVrfoAxwYgRppQswA0wy+x4iNMqsuOYJ8IR79+8PoLCaEHnDCmrDv1KizM3YfvsWdAZSSQaUwz7QA1g1o7uKXASrdzYv2On1avaai+779fTjPxgjqyIkVRWS8yB7BeqszkqIp94qEe/GAITGsrLxyUfe71Igxm2OhHCs89J1O6PAvBA8zgXQx372yAiCwn4mKf0xZ1vgANQdtD9mnGwhZYSNpb2VFETneUa7FcEVVWezvavLB4X+FN9/xcGD0EhRgB"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1894,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 64,
+                "output_tokens_details": {
+                  "thinking_tokens": 64
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1894,
+              "output_tokens": 64,
+              "cost_usd": 0.006642,
+              "payload_bytes": 1689312,
+              "latency_ms": 2571.7,
+              "score": {
+                "parsed": false,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": null
+              }
+            }
+          },
+          {
+            "id": "android_studio_macos_0",
+            "app": "android_studio_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 3979604,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 11060,
+              "optimized_tokens": 1844,
+              "tokens_saved": 9216,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 506, \"y\": 702}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 506, \"y\": 702}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4906,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4906,
+              "output_tokens": 15,
+              "cost_usd": 0.014943,
+              "payload_bytes": 5306628,
+              "latency_ms": 19243.6,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1943.0,
+                  1516.3
+                ],
+                "dist_pct_diag": 1.58
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 506, \"y\": 703}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 506, \"y\": 703}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1914,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1914,
+              "output_tokens": 15,
+              "cost_usd": 0.005967,
+              "payload_bytes": 1274068,
+              "latency_ms": 1726.1,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1943.0,
+                  1518.5
+                ],
+                "dist_pct_diag": 1.53
+              }
+            }
+          },
+          {
+            "id": "android_studio_macos_1",
+            "app": "android_studio_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 4169038,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 11060,
+              "optimized_tokens": 1844,
+              "tokens_saved": 9216,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 545, \"y\": 792}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 545, \"y\": 792}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4892,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4892,
+              "output_tokens": 15,
+              "cost_usd": 0.014901,
+              "payload_bytes": 5559156,
+              "latency_ms": 11294.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2092.8,
+                  1710.7
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "The \"Contacts\" tab in the emulator's bottom navigation is at about (854, 697) in the screenshot. Normalizing by the image size of 1568 by 882 gives x \u2248 545",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The \"Contacts\" tab in the emulator's bottom navigation is at about (854, 697) in the screenshot. Normalizing by the image size of 1568 by 882 gives x \u2248 545"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1900,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 64,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1900,
+              "output_tokens": 64,
+              "cost_usd": 0.00666,
+              "payload_bytes": 1331440,
+              "latency_ms": 3108.5,
+              "score": {
+                "parsed": false,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": null
+              }
+            }
+          },
+          {
+            "id": "excel_macos_0",
+            "app": "excel_macos",
+            "resolution": "3456x2234",
+            "raw_file_bytes": 1725744,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 10295,
+              "optimized_tokens": 2120,
+              "tokens_saved": 8175,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 832, \"y\": 419}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 832, \"y\": 419}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4840,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4840,
+              "output_tokens": 15,
+              "cost_usd": 0.014745,
+              "payload_bytes": 2301430,
+              "latency_ms": 3390.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  2875.4,
+                  936.0
+                ],
+                "dist_pct_diag": 38.28
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 347, \"y\": 418}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 347, \"y\": 418}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2182,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2182,
+              "output_tokens": 15,
+              "cost_usd": 0.006771,
+              "payload_bytes": 998290,
+              "latency_ms": 1643.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1199.2,
+                  933.8
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "excel_macos_1",
+            "app": "excel_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 859835,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 11060,
+              "optimized_tokens": 1844,
+              "tokens_saved": 9216,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "The cell with the \"no\" value in column L (row 61) is the wrong one among the TRUE/FALSE entries.\n\nIts position in pixels is about (1432, 734). Normalizing by the image size of",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The cell with the \"no\" value in column L (row 61) is the wrong one among the TRUE/FALSE entries.\n\nIts position in pixels is about (1432, 734). Normalizing by the image size of"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4906,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 64,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4906,
+              "output_tokens": 64,
+              "cost_usd": 0.015678,
+              "payload_bytes": 1146911,
+              "latency_ms": 1762.1,
+              "score": {
+                "parsed": false,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": null
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "The cell with the wrong value is the \"no\" in column L at row 61, between the TRUE and FALSE entries.\n\nIts position in the screenshot is about x=872, y=447. Normalized, that is x",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The cell with the wrong value is the \"no\" in column L at row 61, between the TRUE and FALSE entries.\n\nIts position in the screenshot is about x=872, y=447. Normalized, that is x"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1914,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 64,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1914,
+              "output_tokens": 64,
+              "cost_usd": 0.006702,
+              "payload_bytes": 1033527,
+              "latency_ms": 1886.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  3348.5,
+                  965.5
+                ],
+                "dist_pct_diag": 25.89
+              }
+            }
+          },
+          {
+            "id": "macos_common_macos_0",
+            "app": "macos_common_macos",
+            "resolution": "3456x2234",
+            "raw_file_bytes": 4629479,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 10295,
+              "optimized_tokens": 2120,
+              "tokens_saved": 8175,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 539, \"y\": 371}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 539, \"y\": 371}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4835,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4835,
+              "output_tokens": 15,
+              "cost_usd": 0.01473,
+              "payload_bytes": 6173057,
+              "latency_ms": 5024.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1862.8,
+                  828.8
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 539, \"y\": 371}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 539, \"y\": 371}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2177,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2177,
+              "output_tokens": 15,
+              "cost_usd": 0.006756,
+              "payload_bytes": 1461385,
+              "latency_ms": 1126.2,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1862.8,
+                  828.8
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "macos_common_macos_1",
+            "app": "macos_common_macos",
+            "resolution": "2992x1870",
+            "raw_file_bytes": 2987281,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 7461,
+              "optimized_tokens": 2049,
+              "tokens_saved": 5412,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 542, \"y\": 947}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 542, \"y\": 947}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4804,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4804,
+              "output_tokens": 15,
+              "cost_usd": 0.014637,
+              "payload_bytes": 3983463,
+              "latency_ms": 2418.3,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1621.7,
+                  1770.9
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 543, \"y\": 947}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 543, \"y\": 947}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2066,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2066,
+              "output_tokens": 15,
+              "cost_usd": 0.006423,
+              "payload_bytes": 1409955,
+              "latency_ms": 1078.8,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1624.7,
+                  1770.9
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "word_macos_0",
+            "app": "word_macos",
+            "resolution": "2560x1440",
+            "raw_file_bytes": 3184548,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4916,
+              "optimized_tokens": 1844,
+              "tokens_saved": 3072,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 280, \"y\": 169}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 280, \"y\": 169}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4889,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4889,
+              "output_tokens": 15,
+              "cost_usd": 0.014892,
+              "payload_bytes": 4246489,
+              "latency_ms": 2509.3,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  716.8,
+                  243.4
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 281, \"y\": 169}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 281, \"y\": 169}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1897,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1897,
+              "output_tokens": 15,
+              "cost_usd": 0.005916,
+              "payload_bytes": 2147509,
+              "latency_ms": 4794.8,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  719.4,
+                  243.4
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "word_macos_1",
+            "app": "word_macos",
+            "resolution": "2560x1440",
+            "raw_file_bytes": 3156051,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4916,
+              "optimized_tokens": 1844,
+              "tokens_saved": 3072,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 253, \"y\": 149}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 253, \"y\": 149}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4893,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4893,
+              "output_tokens": 15,
+              "cost_usd": 0.014904,
+              "payload_bytes": 4208507,
+              "latency_ms": 10471.2,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  647.7,
+                  214.6
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\": 253, \"y\": 148}",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"x\": 253, \"y\": 148}"
+                }
+              ],
+              "usage": {
+                "input_tokens": 1901,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 15,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 1901,
+              "output_tokens": 15,
+              "cost_usd": 0.005928,
+              "payload_bytes": 2110443,
+              "latency_ms": 7167.6,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  647.7,
+                  213.1
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          }
+        ]
+      },
+      "openai": {
+        "model": "gpt-5.6-sol",
+        "summary": {
+          "total_samples": 12,
+          "raw_succeeded": 12,
+          "raw_rejected_errors": 0,
+          "headroom_media_succeeded": 12,
+          "paired_samples": 12,
+          "all_samples_raw_payload_bytes": 54248413,
+          "all_samples_opt_payload_bytes": 27059185,
+          "all_samples_payload_reduction_pct": 50.1,
+          "paired_raw_payload_bytes": 54248413,
+          "paired_opt_payload_bytes": 27059185,
+          "paired_payload_reduction_pct": 50.1,
+          "paired_raw_input_tokens": 35050,
+          "paired_opt_input_tokens": 35050,
+          "paired_token_reduction_pct": 0.0,
+          "paired_raw_avg_latency_ms": 8998.4,
+          "paired_opt_avg_latency_ms": 4205.9,
+          "paired_latency_reduction_pct": 53.3,
+          "paired_raw_strict_acc": 25.0,
+          "paired_opt_strict_acc": 25.0,
+          "paired_raw_relaxed_acc": 75.0,
+          "paired_opt_relaxed_acc": 75.0,
+          "all_opt_strict_acc": 25.0
+        },
+        "samples": [
+          {
+            "id": "vscode_macos_0",
+            "app": "vscode_macos",
+            "resolution": "2560x1664",
+            "raw_file_bytes": 1376450,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":190,\"y\":123}",
+              "usage": {
+                "prompt_tokens": 3045,
+                "completion_tokens": 12,
+                "total_tokens": 3057,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3042,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3045,
+              "output_tokens": 12,
+              "payload_bytes": 1835728,
+              "latency_ms": 6572.7,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  486.4,
+                  204.7
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":190,\"y\":123}",
+              "usage": {
+                "prompt_tokens": 3045,
+                "completion_tokens": 12,
+                "total_tokens": 3057,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3042,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3045,
+              "output_tokens": 12,
+              "payload_bytes": 2005820,
+              "latency_ms": 5369.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  486.4,
+                  204.7
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "vscode_macos_1",
+            "app": "vscode_macos",
+            "resolution": "2560x1664",
+            "raw_file_bytes": 988355,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":428,\"y\":389}",
+              "usage": {
+                "prompt_tokens": 3054,
+                "completion_tokens": 12,
+                "total_tokens": 3066,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3051,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3054,
+              "output_tokens": 12,
+              "payload_bytes": 1318295,
+              "latency_ms": 4074.8,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1095.7,
+                  647.3
+                ],
+                "dist_pct_diag": 2.14
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":427,\"y\":405}",
+              "usage": {
+                "prompt_tokens": 3054,
+                "completion_tokens": 12,
+                "total_tokens": 3066,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3051,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3054,
+              "output_tokens": 12,
+              "payload_bytes": 1629843,
+              "latency_ms": 5358.0,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  1093.1,
+                  673.9
+                ],
+                "dist_pct_diag": 3.01
+              }
+            }
+          },
+          {
+            "id": "pycharm_macos_0",
+            "app": "pycharm_macos",
+            "resolution": "5120x2880",
+            "raw_file_bytes": 5535619,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 10285,
+              "optimized_tokens": 2125,
+              "tokens_saved": 8160,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":467,\"y\":128}",
+              "usage": {
+                "prompt_tokens": 2830,
+                "completion_tokens": 12,
+                "total_tokens": 2842,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2827,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2830,
+              "output_tokens": 12,
+              "payload_bytes": 7381275,
+              "latency_ms": 12527.2,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2391.0,
+                  368.6
+                ],
+                "dist_pct_diag": 0.16
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":475,\"y\":131}",
+              "usage": {
+                "prompt_tokens": 2830,
+                "completion_tokens": 12,
+                "total_tokens": 2842,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2827,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2830,
+              "output_tokens": 12,
+              "payload_bytes": 1922991,
+              "latency_ms": 4573.1,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2432.0,
+                  377.3
+                ],
+                "dist_pct_diag": 0.37
+              }
+            }
+          },
+          {
+            "id": "pycharm_macos_1",
+            "app": "pycharm_macos",
+            "resolution": "5120x2880",
+            "raw_file_bytes": 8090068,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 10285,
+              "optimized_tokens": 2125,
+              "tokens_saved": 8160,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":660,\"y\":951}",
+              "usage": {
+                "prompt_tokens": 2829,
+                "completion_tokens": 12,
+                "total_tokens": 2841,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2826,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2829,
+              "output_tokens": 12,
+              "payload_bytes": 10787202,
+              "latency_ms": 26371.1,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  3379.2,
+                  2738.9
+                ],
+                "dist_pct_diag": 56.96
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":659,\"y\":951}",
+              "usage": {
+                "prompt_tokens": 2829,
+                "completion_tokens": 12,
+                "total_tokens": 2841,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2826,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2829,
+              "output_tokens": 12,
+              "payload_bytes": 2630198,
+              "latency_ms": 6142.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  3374.1,
+                  2738.9
+                ],
+                "dist_pct_diag": 56.87
+              }
+            }
+          },
+          {
+            "id": "android_studio_macos_0",
+            "app": "android_studio_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 3979604,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 6885,
+              "optimized_tokens": 2125,
+              "tokens_saved": 4760,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":506,\"y\":720}",
+              "usage": {
+                "prompt_tokens": 2843,
+                "completion_tokens": 12,
+                "total_tokens": 2855,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2840,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2843,
+              "output_tokens": 12,
+              "payload_bytes": 5306662,
+              "latency_ms": 10964.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1943.0,
+                  1555.2
+                ],
+                "dist_pct_diag": 0.7
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":506,\"y\":725}",
+              "usage": {
+                "prompt_tokens": 2843,
+                "completion_tokens": 12,
+                "total_tokens": 2855,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2840,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2843,
+              "output_tokens": 12,
+              "payload_bytes": 2067754,
+              "latency_ms": 3283.2,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1943.0,
+                  1566.0
+                ],
+                "dist_pct_diag": 0.45
+              }
+            }
+          },
+          {
+            "id": "android_studio_macos_1",
+            "app": "android_studio_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 4169038,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 6885,
+              "optimized_tokens": 2125,
+              "tokens_saved": 4760,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":545,\"y\":826}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 5559190,
+              "latency_ms": 5174.0,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2092.8,
+                  1784.2
+                ],
+                "dist_pct_diag": 1.03
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":546,\"y\":814}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 2182642,
+              "latency_ms": 3015.3,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2096.6,
+                  1758.2
+                ],
+                "dist_pct_diag": 0.44
+              }
+            }
+          },
+          {
+            "id": "excel_macos_0",
+            "app": "excel_macos",
+            "resolution": "3456x2234",
+            "raw_file_bytes": 1725744,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 6035,
+              "optimized_tokens": 2125,
+              "tokens_saved": 3910,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":347,\"y\":267}",
+              "usage": {
+                "prompt_tokens": 3048,
+                "completion_tokens": 12,
+                "total_tokens": 3060,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3045,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3048,
+              "output_tokens": 12,
+              "payload_bytes": 2301464,
+              "latency_ms": 3675.0,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  1199.2,
+                  596.5
+                ],
+                "dist_pct_diag": 8.01
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":349,\"y\":375}",
+              "usage": {
+                "prompt_tokens": 3048,
+                "completion_tokens": 12,
+                "total_tokens": 3060,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3045,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3048,
+              "output_tokens": 12,
+              "payload_bytes": 1587780,
+              "latency_ms": 2832.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1206.1,
+                  837.8
+                ],
+                "dist_pct_diag": 2.14
+              }
+            }
+          },
+          {
+            "id": "excel_macos_1",
+            "app": "excel_macos",
+            "resolution": "3840x2160",
+            "raw_file_bytes": 859835,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 6885,
+              "optimized_tokens": 2125,
+              "tokens_saved": 4760,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":572,\"y\":533}",
+              "usage": {
+                "prompt_tokens": 2842,
+                "completion_tokens": 12,
+                "total_tokens": 2854,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2839,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2842,
+              "output_tokens": 12,
+              "payload_bytes": 1146945,
+              "latency_ms": 2257.8,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2196.5,
+                  1151.3
+                ],
+                "dist_pct_diag": 1.07
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":571,\"y\":514}",
+              "usage": {
+                "prompt_tokens": 2842,
+                "completion_tokens": 12,
+                "total_tokens": 2854,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2839,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2842,
+              "output_tokens": 12,
+              "payload_bytes": 1493225,
+              "latency_ms": 2118.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  2192.6,
+                  1110.2
+                ],
+                "dist_pct_diag": 0.14
+              }
+            }
+          },
+          {
+            "id": "macos_common_macos_0",
+            "app": "macos_common_macos",
+            "resolution": "3456x2234",
+            "raw_file_bytes": 4629479,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 6035,
+              "optimized_tokens": 2125,
+              "tokens_saved": 3910,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":540,\"y\":477}",
+              "usage": {
+                "prompt_tokens": 3042,
+                "completion_tokens": 12,
+                "total_tokens": 3054,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3039,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3042,
+              "output_tokens": 12,
+              "payload_bytes": 6173091,
+              "latency_ms": 4124.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  1866.2,
+                  1065.6
+                ],
+                "dist_pct_diag": 5.48
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":539,\"y\":239}",
+              "usage": {
+                "prompt_tokens": 3042,
+                "completion_tokens": 12,
+                "total_tokens": 3054,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3039,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3042,
+              "output_tokens": 12,
+              "payload_bytes": 2556207,
+              "latency_ms": 2350.2,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": false,
+                "pred_px": [
+                  1862.8,
+                  533.9
+                ],
+                "dist_pct_diag": 6.9
+              }
+            }
+          },
+          {
+            "id": "macos_common_macos_1",
+            "app": "macos_common_macos",
+            "resolution": "2992x1870",
+            "raw_file_bytes": 2987281,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4165,
+              "optimized_tokens": 2125,
+              "tokens_saved": 2040,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":542,\"y\":949}",
+              "usage": {
+                "prompt_tokens": 3015,
+                "completion_tokens": 12,
+                "total_tokens": 3027,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3012,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3015,
+              "output_tokens": 12,
+              "payload_bytes": 3983497,
+              "latency_ms": 3533.9,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1621.7,
+                  1774.6
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":542,\"y\":955}",
+              "usage": {
+                "prompt_tokens": 3015,
+                "completion_tokens": 12,
+                "total_tokens": 3027,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3012,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3015,
+              "output_tokens": 12,
+              "payload_bytes": 2391805,
+              "latency_ms": 3623.5,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  1621.7,
+                  1785.8
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          },
+          {
+            "id": "word_macos_0",
+            "app": "word_macos",
+            "resolution": "2560x1440",
+            "raw_file_bytes": 3184548,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 2635,
+              "optimized_tokens": 2125,
+              "tokens_saved": 510,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":286,\"y\":177}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 4246523,
+              "latency_ms": 24510.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  732.2,
+                  254.9
+                ],
+                "dist_pct_diag": 0.03
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":286,\"y\":179}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 3310891,
+              "latency_ms": 4670.4,
+              "score": {
+                "parsed": true,
+                "strict_hit": false,
+                "relaxed_hit": true,
+                "pred_px": [
+                  732.2,
+                  257.8
+                ],
+                "dist_pct_diag": 0.13
+              }
+            }
+          },
+          {
+            "id": "word_macos_1",
+            "app": "word_macos",
+            "resolution": "2560x1440",
+            "raw_file_bytes": 3156051,
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 2635,
+              "optimized_tokens": 2125,
+              "tokens_saved": 510,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":251,\"y\":155}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 4208541,
+              "latency_ms": 4194.6,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  642.6,
+                  223.2
+                ],
+                "dist_pct_diag": 0.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "{\"x\":251,\"y\":153}",
+              "usage": {
+                "prompt_tokens": 2834,
+                "completion_tokens": 12,
+                "total_tokens": 2846,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2831,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2834,
+              "output_tokens": 12,
+              "payload_bytes": 3280029,
+              "latency_ms": 7133.3,
+              "score": {
+                "parsed": true,
+                "strict_hit": true,
+                "relaxed_hit": true,
+                "pred_px": [
+                  642.6,
+                  220.3
+                ],
+                "dist_pct_diag": 0.0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "workload_b_docvqa": {
+    "dataset_id": "nielsr/docvqa_1200_examples",
+    "upstream_dataset": "DocVQA (UCSF Industry Documents Library, public research benchmark)",
+    "license": "Public Research / UCSF Industry Documents Library",
+    "num_samples": 12,
+    "providers": {
+      "anthropic": {
+        "model": "claude-sonnet-5-5",
+        "summary": {
+          "paired_samples": 12,
+          "raw_payload_bytes": 4730915,
+          "opt_payload_bytes": 3125687,
+          "payload_reduction_pct": 33.9,
+          "raw_input_tokens": 57901,
+          "opt_input_tokens": 28930,
+          "token_reduction_pct": 50.0,
+          "raw_avg_latency_ms": 1581.8,
+          "opt_avg_latency_ms": 938.4,
+          "latency_reduction_pct": 40.7,
+          "raw_exact_acc": 100.0,
+          "opt_exact_acc": 100.0,
+          "raw_mean_anls": 1.0,
+          "opt_mean_anls": 1.0
+        },
+        "samples": [
+          {
+            "id": "val_9",
+            "resolution": "1750x2270",
+            "question": "According to budget request summary what is total amount of other expenses??",
+            "answers": [
+              "$975.00",
+              "975.00"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5297,
+              "optimized_tokens": 2528,
+              "tokens_saved": 2769,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "$975.00",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "$975.00"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4828,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4828,
+              "output_tokens": 6,
+              "cost_usd": 0.014574,
+              "payload_bytes": 403738,
+              "latency_ms": 2276.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "$975.00",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "$975.00"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2534,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2534,
+              "output_tokens": 6,
+              "cost_usd": 0.007692,
+              "payload_bytes": 256374,
+              "latency_ms": 799.0,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_13",
+            "resolution": "1653x2339",
+            "question": "How many nomination committee meetings has Y. C. Deveshwar attended?",
+            "answers": [
+              "2"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5156,
+              "optimized_tokens": 2317,
+              "tokens_saved": 2839,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "2"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4833,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4833,
+              "output_tokens": 3,
+              "cost_usd": 0.014544,
+              "payload_bytes": 484138,
+              "latency_ms": 1266.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "2"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2317,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2317,
+              "output_tokens": 3,
+              "cost_usd": 0.006996,
+              "payload_bytes": 335898,
+              "latency_ms": 1195.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_15",
+            "resolution": "1653x2339",
+            "question": "How many nomination committee meetings has S. Banerjee attended?",
+            "answers": [
+              "2"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5156,
+              "optimized_tokens": 2317,
+              "tokens_saved": 2839,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "2"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4829,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4829,
+              "output_tokens": 3,
+              "cost_usd": 0.014532,
+              "payload_bytes": 484134,
+              "latency_ms": 1336.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "2"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2313,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2313,
+              "output_tokens": 3,
+              "cost_usd": 0.006984,
+              "payload_bytes": 335894,
+              "latency_ms": 714.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_16",
+            "resolution": "1653x2339",
+            "question": "What is the 'no. of persons present' for the sustainability committee meeting held on 5th April, 2012?",
+            "answers": [
+              "6"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5156,
+              "optimized_tokens": 2317,
+              "tokens_saved": 2839,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "6"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4842,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4842,
+              "output_tokens": 3,
+              "cost_usd": 0.014571,
+              "payload_bytes": 484172,
+              "latency_ms": 2625.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "6"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2326,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2326,
+              "output_tokens": 3,
+              "cost_usd": 0.007023,
+              "payload_bytes": 335932,
+              "latency_ms": 856.8,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_17",
+            "resolution": "1653x2339",
+            "question": "What is the committee strength for the sustainability committee meeting held on 5th April, 2012?",
+            "answers": [
+              "6"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5156,
+              "optimized_tokens": 2317,
+              "tokens_saved": 2839,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "6"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4837,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4837,
+              "output_tokens": 3,
+              "cost_usd": 0.014556,
+              "payload_bytes": 484166,
+              "latency_ms": 1108.0,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "6"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2321,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2321,
+              "output_tokens": 3,
+              "cost_usd": 0.007008,
+              "payload_bytes": 335926,
+              "latency_ms": 921.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_19",
+            "resolution": "1653x2339",
+            "question": "How many sustainability committee meetings has Y. C. Deveshwar attended?",
+            "answers": [
+              "3"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5156,
+              "optimized_tokens": 2317,
+              "tokens_saved": 2839,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "3",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "3"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4834,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4834,
+              "output_tokens": 3,
+              "cost_usd": 0.014547,
+              "payload_bytes": 484142,
+              "latency_ms": 1855.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "3",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "3"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2318,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2318,
+              "output_tokens": 3,
+              "cost_usd": 0.006999,
+              "payload_bytes": 335902,
+              "latency_ms": 1148.8,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_24",
+            "resolution": "2156x1695",
+            "question": "Why Taco Bell's strong consumer base decreased?",
+            "answers": [
+              "As competitor's joined the price war"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4873,
+              "optimized_tokens": 2578,
+              "tokens_saved": 2295,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "As competitor's joined the price war",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "As competitor's joined the price war"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4768,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 12,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4768,
+              "output_tokens": 12,
+              "cost_usd": 0.014484,
+              "payload_bytes": 164321,
+              "latency_ms": 930.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "As competitor's joined the price war",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "As competitor's joined the price war"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2591,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 12,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2591,
+              "output_tokens": 12,
+              "cost_usd": 0.007953,
+              "payload_bytes": 98517,
+              "latency_ms": 715.1,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_25",
+            "resolution": "1679x2340",
+            "question": "What is the % of raw material imported in the previous year?",
+            "answers": [
+              "82.85",
+              "82.85%",
+              "(82.85%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5239,
+              "optimized_tokens": 2352,
+              "tokens_saved": 2887,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "82.85%",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "82.85%"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4847,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4847,
+              "output_tokens": 6,
+              "cost_usd": 0.014631,
+              "payload_bytes": 429354,
+              "latency_ms": 2073.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "82.85%",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "82.85%"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2364,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2364,
+              "output_tokens": 6,
+              "cost_usd": 0.007182,
+              "payload_bytes": 265734,
+              "latency_ms": 880.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_26",
+            "resolution": "1679x2340",
+            "question": "What is the % value of indigenous raw material in the current year?",
+            "answers": [
+              "20.77",
+              "20.77%",
+              "(20.77%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5239,
+              "optimized_tokens": 2352,
+              "tokens_saved": 2887,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "20.77%",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "20.77%"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4849,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4849,
+              "output_tokens": 6,
+              "cost_usd": 0.014637,
+              "payload_bytes": 429361,
+              "latency_ms": 2344.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "20.77%",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "20.77%"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2366,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2366,
+              "output_tokens": 6,
+              "cost_usd": 0.007188,
+              "payload_bytes": 265741,
+              "latency_ms": 1461.3,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_27",
+            "resolution": "1679x2340",
+            "question": "What is the % value of indigenous raw material in the previous year?",
+            "answers": [
+              "17.15%",
+              "17.15",
+              "(17.15%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 5239,
+              "optimized_tokens": 2352,
+              "tokens_saved": 2887,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "(17.15%)",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "(17.15%)"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4850,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 8,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4850,
+              "output_tokens": 8,
+              "cost_usd": 0.01467,
+              "payload_bytes": 429362,
+              "latency_ms": 1290.1,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "17.15%",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "17.15%"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2367,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 6,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2367,
+              "output_tokens": 6,
+              "cost_usd": 0.007191,
+              "payload_bytes": 265742,
+              "latency_ms": 1019.8,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_28",
+            "resolution": "1695x2200",
+            "question": "What is the name of the Dealer ?",
+            "answers": [
+              "A. C. Monk"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4972,
+              "optimized_tokens": 2526,
+              "tokens_saved": 2446,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "A. C. Monk",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "A. C. Monk"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4822,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 9,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4822,
+              "output_tokens": 9,
+              "cost_usd": 0.014601,
+              "payload_bytes": 289706,
+              "latency_ms": 1030.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "A. C. Monk",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "A. C. Monk"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2528,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 9,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2528,
+              "output_tokens": 9,
+              "cost_usd": 0.007719,
+              "payload_bytes": 195510,
+              "latency_ms": 927.8,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_29",
+            "resolution": "2156x1695",
+            "question": "What is the page no mentioned in this document?",
+            "answers": [
+              "31"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 4873,
+              "optimized_tokens": 2578,
+              "tokens_saved": 2295,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "31",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "31"
+                }
+              ],
+              "usage": {
+                "input_tokens": 4762,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 4762,
+              "output_tokens": 3,
+              "cost_usd": 0.014331,
+              "payload_bytes": 164321,
+              "latency_ms": 843.3,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "31",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "31"
+                }
+              ],
+              "usage": {
+                "input_tokens": 2585,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 0
+                },
+                "output_tokens": 3,
+                "output_tokens_details": {
+                  "thinking_tokens": 0
+                },
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_tokens_billed": 2585,
+              "output_tokens": 3,
+              "cost_usd": 0.0078,
+              "payload_bytes": 98517,
+              "latency_ms": 619.4,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "openai": {
+        "model": "gpt-5.6-sol",
+        "summary": {
+          "paired_samples": 12,
+          "raw_payload_bytes": 4731323,
+          "opt_payload_bytes": 4638295,
+          "payload_reduction_pct": 2.0,
+          "raw_input_tokens": 36031,
+          "opt_input_tokens": 36031,
+          "token_reduction_pct": 0.0,
+          "raw_avg_latency_ms": 4422.7,
+          "opt_avg_latency_ms": 3278.7,
+          "latency_reduction_pct": 25.9,
+          "raw_exact_acc": 91.7,
+          "opt_exact_acc": 91.7,
+          "raw_mean_anls": 0.9907,
+          "opt_mean_anls": 0.9907
+        },
+        "samples": [
+          {
+            "id": "val_9",
+            "resolution": "1750x2270",
+            "question": "According to budget request summary what is total amount of other expenses??",
+            "answers": [
+              "$975.00",
+              "975.00"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2805,
+              "tokens_saved": 680,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "$975.00",
+              "usage": {
+                "prompt_tokens": 2934,
+                "completion_tokens": 7,
+                "total_tokens": 2941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2931,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2934,
+              "output_tokens": 7,
+              "payload_bytes": 403772,
+              "latency_ms": 2551.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "$975.00",
+              "usage": {
+                "prompt_tokens": 2934,
+                "completion_tokens": 7,
+                "total_tokens": 2941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2931,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2934,
+              "output_tokens": 7,
+              "payload_bytes": 406064,
+              "latency_ms": 1435.3,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_13",
+            "resolution": "1653x2339",
+            "question": "How many nomination committee meetings has Y. C. Deveshwar attended?",
+            "answers": [
+              "2"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "usage": {
+                "prompt_tokens": 3021,
+                "completion_tokens": 4,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3018,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3021,
+              "output_tokens": 4,
+              "payload_bytes": 484172,
+              "latency_ms": 2268.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "usage": {
+                "prompt_tokens": 3021,
+                "completion_tokens": 4,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3018,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3021,
+              "output_tokens": 4,
+              "payload_bytes": 492836,
+              "latency_ms": 2905.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_15",
+            "resolution": "1653x2339",
+            "question": "How many nomination committee meetings has S. Banerjee attended?",
+            "answers": [
+              "2"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "usage": {
+                "prompt_tokens": 3018,
+                "completion_tokens": 4,
+                "total_tokens": 3022,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3015,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3018,
+              "output_tokens": 4,
+              "payload_bytes": 484168,
+              "latency_ms": 4183.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "2",
+              "usage": {
+                "prompt_tokens": 3018,
+                "completion_tokens": 4,
+                "total_tokens": 3022,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3015,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3018,
+              "output_tokens": 4,
+              "payload_bytes": 492832,
+              "latency_ms": 2000.8,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_16",
+            "resolution": "1653x2339",
+            "question": "What is the 'no. of persons present' for the sustainability committee meeting held on 5th April, 2012?",
+            "answers": [
+              "6"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "usage": {
+                "prompt_tokens": 3031,
+                "completion_tokens": 4,
+                "total_tokens": 3035,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3028,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3031,
+              "output_tokens": 4,
+              "payload_bytes": 484206,
+              "latency_ms": 16762.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "usage": {
+                "prompt_tokens": 3031,
+                "completion_tokens": 4,
+                "total_tokens": 3035,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3028,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3031,
+              "output_tokens": 4,
+              "payload_bytes": 492870,
+              "latency_ms": 3808.4,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_17",
+            "resolution": "1653x2339",
+            "question": "What is the committee strength for the sustainability committee meeting held on 5th April, 2012?",
+            "answers": [
+              "6"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "usage": {
+                "prompt_tokens": 3026,
+                "completion_tokens": 4,
+                "total_tokens": 3030,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3023,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3026,
+              "output_tokens": 4,
+              "payload_bytes": 484200,
+              "latency_ms": 5043.3,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "6",
+              "usage": {
+                "prompt_tokens": 3026,
+                "completion_tokens": 4,
+                "total_tokens": 3030,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3023,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3026,
+              "output_tokens": 4,
+              "payload_bytes": 492864,
+              "latency_ms": 4178.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_19",
+            "resolution": "1653x2339",
+            "question": "How many sustainability committee meetings has Y. C. Deveshwar attended?",
+            "answers": [
+              "3"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "3",
+              "usage": {
+                "prompt_tokens": 3021,
+                "completion_tokens": 4,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3018,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3021,
+              "output_tokens": 4,
+              "payload_bytes": 484176,
+              "latency_ms": 3600.5,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "3",
+              "usage": {
+                "prompt_tokens": 3021,
+                "completion_tokens": 4,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3018,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3021,
+              "output_tokens": 4,
+              "payload_bytes": 492840,
+              "latency_ms": 1671.5,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_24",
+            "resolution": "2156x1695",
+            "question": "Why Taco Bell's strong consumer base decreased?",
+            "answers": [
+              "As competitor's joined the price war"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2805,
+              "tokens_saved": 680,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "Competitors joined the price war.",
+              "usage": {
+                "prompt_tokens": 2997,
+                "completion_tokens": 10,
+                "total_tokens": 3007,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2994,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2997,
+              "output_tokens": 10,
+              "payload_bytes": 164355,
+              "latency_ms": 1807.9,
+              "score": {
+                "exact_match": false,
+                "anls": 0.8889
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "Competitors joined the price war.",
+              "usage": {
+                "prompt_tokens": 2997,
+                "completion_tokens": 10,
+                "total_tokens": 3007,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2994,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2997,
+              "output_tokens": 10,
+              "payload_bytes": 148703,
+              "latency_ms": 2028.7,
+              "score": {
+                "exact_match": false,
+                "anls": 0.8889
+              }
+            }
+          },
+          {
+            "id": "val_25",
+            "resolution": "1679x2340",
+            "question": "What is the % of raw material imported in the previous year?",
+            "answers": [
+              "82.85",
+              "82.85%",
+              "(82.85%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "82.85%",
+              "usage": {
+                "prompt_tokens": 3018,
+                "completion_tokens": 7,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3015,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3018,
+              "output_tokens": 7,
+              "payload_bytes": 429388,
+              "latency_ms": 4457.5,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "82.85%",
+              "usage": {
+                "prompt_tokens": 3018,
+                "completion_tokens": 7,
+                "total_tokens": 3025,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3015,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3018,
+              "output_tokens": 7,
+              "payload_bytes": 394564,
+              "latency_ms": 3382.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_26",
+            "resolution": "1679x2340",
+            "question": "What is the % value of indigenous raw material in the current year?",
+            "answers": [
+              "20.77",
+              "20.77%",
+              "(20.77%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "20.77%",
+              "usage": {
+                "prompt_tokens": 3019,
+                "completion_tokens": 7,
+                "total_tokens": 3026,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3016,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3019,
+              "output_tokens": 7,
+              "payload_bytes": 429395,
+              "latency_ms": 3380.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "20.77%",
+              "usage": {
+                "prompt_tokens": 3019,
+                "completion_tokens": 7,
+                "total_tokens": 3026,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3016,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3019,
+              "output_tokens": 7,
+              "payload_bytes": 394571,
+              "latency_ms": 2625.1,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_27",
+            "resolution": "1679x2340",
+            "question": "What is the % value of indigenous raw material in the previous year?",
+            "answers": [
+              "17.15%",
+              "17.15",
+              "(17.15%)"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2125,
+              "tokens_saved": 1360,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "17.15%",
+              "usage": {
+                "prompt_tokens": 3019,
+                "completion_tokens": 7,
+                "total_tokens": 3026,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3016,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3019,
+              "output_tokens": 7,
+              "payload_bytes": 429396,
+              "latency_ms": 4543.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "17.15%",
+              "usage": {
+                "prompt_tokens": 3019,
+                "completion_tokens": 7,
+                "total_tokens": 3026,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3016,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 3019,
+              "output_tokens": 7,
+              "payload_bytes": 394572,
+              "latency_ms": 5483.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_28",
+            "resolution": "1695x2200",
+            "question": "What is the name of the Dealer ?",
+            "answers": [
+              "A. C. Monk"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2805,
+              "tokens_saved": 680,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "A. C. Monk",
+              "usage": {
+                "prompt_tokens": 2929,
+                "completion_tokens": 8,
+                "total_tokens": 2937,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2926,
+                  "cache_write_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2929,
+              "output_tokens": 8,
+              "payload_bytes": 289740,
+              "latency_ms": 2880.9,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "A. C. Monk",
+              "usage": {
+                "prompt_tokens": 2929,
+                "completion_tokens": 8,
+                "total_tokens": 2937,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 2926,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2929,
+              "output_tokens": 8,
+              "payload_bytes": 286876,
+              "latency_ms": 8451.6,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          },
+          {
+            "id": "val_29",
+            "resolution": "2156x1695",
+            "question": "What is the page no mentioned in this document?",
+            "answers": [
+              "31"
+            ],
+            "opt_report": {
+              "images_seen": 1,
+              "exact_duplicates_removed": 0,
+              "oversized_resized": 1,
+              "baseline_tokens": 3485,
+              "optimized_tokens": 2805,
+              "tokens_saved": 680,
+              "prefix_cache_preserved": true
+            },
+            "raw": {
+              "ok": true,
+              "status_code": 200,
+              "text": "31",
+              "usage": {
+                "prompt_tokens": 2998,
+                "completion_tokens": 4,
+                "total_tokens": 3002,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 2995,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2998,
+              "output_tokens": 4,
+              "payload_bytes": 164355,
+              "latency_ms": 1591.7,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            },
+            "headroom_media": {
+              "ok": true,
+              "status_code": 200,
+              "text": "31",
+              "usage": {
+                "prompt_tokens": 2998,
+                "completion_tokens": 4,
+                "total_tokens": 3002,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 2995,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              },
+              "input_tokens_billed": 2998,
+              "output_tokens": 4,
+              "payload_bytes": 148703,
+              "latency_ms": 1372.2,
+              "score": {
+                "exact_match": true,
+                "anls": 1.0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "workload_c_mind2web_multiturn": {
+    "dataset_id": "osunlp/Multimodal-Mind2Web",
+    "license": "OpenRAIL",
+    "model": "claude-sonnet-5-5",
+    "pricing_usd_per_1m_tokens": {
+      "input": 3.0,
+      "cache_write": 3.75,
+      "cache_read": 0.3,
+      "output": 15.0
+    },
+    "num_sessions": 3,
+    "turns_per_session": 5,
+    "arms": {
+      "raw": {
+        "summary": {
+          "total_turns": 15,
+          "total_input_tokens_uncached": 60,
+          "total_cache_creation_input_tokens": 39362,
+          "total_cache_read_input_tokens": 93200,
+          "total_output_tokens": 761,
+          "total_billed_input_tokens": 132622,
+          "warm_turn_cache_read_pct": 78.5,
+          "total_cost_usd": 0.187164,
+          "total_payload_bytes": 16125747,
+          "avg_latency_ms": 1827.9,
+          "task_accuracy_pct": 80.0,
+          "duplicates_omitted": 0,
+          "oversized_resized": 0
+        },
+        "sessions": [
+          {
+            "session_id": "session_0",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 158960,
+                "latency_ms": 2215.7,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4479,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 165,
+                "cost_usd": 0.019283,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 317185,
+                "latency_ms": 658.9,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1863,
+                "cache_read_input_tokens": 4479,
+                "output_tokens": 3,
+                "cost_usd": 0.008387,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 465765,
+                "latency_ms": 913.3,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1917,
+                "cache_read_input_tokens": 6342,
+                "output_tokens": 3,
+                "cost_usd": 0.009148,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 607214,
+                "latency_ms": 882.9,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1884,
+                "cache_read_input_tokens": 8259,
+                "output_tokens": 3,
+                "cost_usd": 0.0096,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 748453,
+                "latency_ms": 939.6,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1765,
+                "cache_read_input_tokens": 10143,
+                "output_tokens": 3,
+                "cost_usd": 0.009719,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_1",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 158893,
+                "latency_ms": 2800.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4478,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 177,
+                "cost_usd": 0.01946,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 310125,
+                "latency_ms": 3629.7,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1875,
+                "cache_read_input_tokens": 4478,
+                "output_tokens": 256,
+                "cost_usd": 0.012227,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 434915,
+                "latency_ms": 1524.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1877,
+                "cache_read_input_tokens": 6353,
+                "output_tokens": 3,
+                "cost_usd": 0.009002,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 560619,
+                "latency_ms": 1718.5,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1884,
+                "cache_read_input_tokens": 8230,
+                "output_tokens": 3,
+                "cost_usd": 0.009591,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 686106,
+                "latency_ms": 2422.9,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1765,
+                "cache_read_input_tokens": 10114,
+                "output_tokens": 3,
+                "cost_usd": 0.00971,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_2",
+            "website": "nba",
+            "screenshot_mode": "fullpage_oversized",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "B",
+                "predicted_letter": "D",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 863743,
+                "latency_ms": 1842.1,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 5001,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 130,
+                "cost_usd": 0.020716,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "D",
+                "predicted_letter": "D",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 1726433,
+                "latency_ms": 1264.5,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2384,
+                "cache_read_input_tokens": 5001,
+                "output_tokens": 3,
+                "cost_usd": 0.010497,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x5207",
+                "expected_letter": "C",
+                "predicted_letter": "B",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 2774765,
+                "latency_ms": 1998.5,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2325,
+                "cache_read_input_tokens": 7385,
+                "output_tokens": 3,
+                "cost_usd": 0.010991,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 3029180,
+                "latency_ms": 2014.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2996,
+                "cache_read_input_tokens": 9710,
+                "output_tokens": 3,
+                "cost_usd": 0.014205,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 3283391,
+                "latency_ms": 2593.6,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2869,
+                "cache_read_input_tokens": 12706,
+                "output_tokens": 3,
+                "cost_usd": 0.014628,
+                "ok": true
+              }
+            ]
+          }
+        ]
+      },
+      "legacy_headroom": {
+        "summary": {
+          "total_turns": 15,
+          "total_input_tokens_uncached": 60,
+          "total_cache_creation_input_tokens": 59872,
+          "total_cache_read_input_tokens": 31548,
+          "total_output_tokens": 794,
+          "total_billed_input_tokens": 91480,
+          "warm_turn_cache_read_pct": 40.7,
+          "total_cost_usd": 0.246073,
+          "total_payload_bytes": 6146703,
+          "avg_latency_ms": 1597.0,
+          "task_accuracy_pct": 80.0,
+          "duplicates_omitted": 0,
+          "oversized_resized": 0
+        },
+        "sessions": [
+          {
+            "session_id": "session_0",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 158972,
+                "latency_ms": 2662.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4484,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 162,
+                "cost_usd": 0.019257,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 233457,
+                "latency_ms": 880.7,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2848,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.011526,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 275305,
+                "latency_ms": 949.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 3679,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.014642,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 298910,
+                "latency_ms": 775.8,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4298,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.016963,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 317805,
+                "latency_ms": 2803.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4646,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.018268,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_1",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 158905,
+                "latency_ms": 2319.1,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4483,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 145,
+                "cost_usd": 0.018998,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "D",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 226537,
+                "latency_ms": 2057.1,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2859,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 199,
+                "cost_usd": 0.014507,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 248491,
+                "latency_ms": 725.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 3650,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.014533,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 271275,
+                "latency_ms": 1348.2,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4269,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.016854,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 287650,
+                "latency_ms": 709.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4617,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.018159,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_2",
+            "website": "nba",
+            "screenshot_mode": "fullpage_oversized",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "B",
+                "predicted_letter": "D",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 863755,
+                "latency_ms": 2867.1,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 5006,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 255,
+                "cost_usd": 0.02261,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "D",
+                "predicted_letter": "D",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 912477,
+                "latency_ms": 1913.9,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2841,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.011499,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x5207",
+                "expected_letter": "C",
+                "predicted_letter": "B",
+                "correct": false,
+                "opt_report": null,
+                "payload_bytes": 1128209,
+                "latency_ms": 1049.1,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 3182,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.012778,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 359216,
+                "latency_ms": 751.0,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4168,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.016476,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": null,
+                "payload_bytes": 405739,
+                "latency_ms": 2143.6,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4842,
+                "cache_read_input_tokens": 2629,
+                "output_tokens": 3,
+                "cost_usd": 0.019003,
+                "ok": true
+              }
+            ]
+          }
+        ]
+      },
+      "headroom_media": {
+        "summary": {
+          "total_turns": 15,
+          "total_input_tokens_uncached": 60,
+          "total_cache_creation_input_tokens": 27057,
+          "total_cache_read_input_tokens": 75540,
+          "total_output_tokens": 554,
+          "total_billed_input_tokens": 102657,
+          "warm_turn_cache_read_pct": 83.9,
+          "total_cost_usd": 0.132617,
+          "total_payload_bytes": 6226881,
+          "avg_latency_ms": 1358.4,
+          "task_accuracy_pct": 80.0,
+          "duplicates_omitted": 7,
+          "oversized_resized": 14
+        },
+        "sessions": [
+          {
+            "session_id": "session_0",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 1,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 1748,
+                  "optimized_tokens": 1748,
+                  "tokens_saved": 0,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 158971,
+                "latency_ms": 1681.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4482,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 161,
+                "cost_usd": 0.019235,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 2,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 3496,
+                  "optimized_tokens": 3496,
+                  "tokens_saved": 0,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 317196,
+                "latency_ms": 847.5,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1863,
+                "cache_read_input_tokens": 4482,
+                "output_tokens": 3,
+                "cost_usd": 0.008388,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 3,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 5244,
+                  "optimized_tokens": 5244,
+                  "tokens_saved": 0,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 465776,
+                "latency_ms": 906.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1917,
+                "cache_read_input_tokens": 6345,
+                "output_tokens": 3,
+                "cost_usd": 0.009149,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 4,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 6992,
+                  "optimized_tokens": 6992,
+                  "tokens_saved": 0,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 607225,
+                "latency_ms": 973.3,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1884,
+                "cache_read_input_tokens": 8262,
+                "output_tokens": 3,
+                "cost_usd": 0.009601,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "B",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 5,
+                  "exact_duplicates_removed": 1,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 8740,
+                  "optimized_tokens": 6992,
+                  "tokens_saved": 1748,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 607595,
+                "latency_ms": 922.8,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 79,
+                "cache_read_input_tokens": 10146,
+                "output_tokens": 3,
+                "cost_usd": 0.003397,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_1",
+            "website": "tiktok.music",
+            "screenshot_mode": "viewport_1280x1024",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 1,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 1748,
+                  "optimized_tokens": 1748,
+                  "tokens_saved": 0,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 158904,
+                "latency_ms": 1426.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 4481,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 101,
+                "cost_usd": 0.018331,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "B",
+                "predicted_letter": "",
+                "correct": false,
+                "opt_report": {
+                  "images_seen": 2,
+                  "exact_duplicates_removed": 1,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 3496,
+                  "optimized_tokens": 1748,
+                  "tokens_saved": 1748,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 159519,
+                "latency_ms": 2409.3,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 189,
+                "cache_read_input_tokens": 4481,
+                "output_tokens": 256,
+                "cost_usd": 0.005905,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 3,
+                  "exact_duplicates_removed": 1,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 5244,
+                  "optimized_tokens": 3496,
+                  "tokens_saved": 1748,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 284309,
+                "latency_ms": 713.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1877,
+                "cache_read_input_tokens": 4670,
+                "output_tokens": 3,
+                "cost_usd": 0.008497,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 4,
+                  "exact_duplicates_removed": 1,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 6992,
+                  "optimized_tokens": 5244,
+                  "tokens_saved": 1748,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 410013,
+                "latency_ms": 706.8,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1884,
+                "cache_read_input_tokens": 6547,
+                "output_tokens": 3,
+                "cost_usd": 0.009086,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1024",
+                "expected_letter": "A",
+                "predicted_letter": "A",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 5,
+                  "exact_duplicates_removed": 2,
+                  "oversized_resized": 0,
+                  "baseline_tokens": 8740,
+                  "optimized_tokens": 5244,
+                  "tokens_saved": 3496,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 410383,
+                "latency_ms": 651.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 79,
+                "cache_read_input_tokens": 8431,
+                "output_tokens": 3,
+                "cost_usd": 0.002883,
+                "ok": true
+              }
+            ]
+          },
+          {
+            "session_id": "session_2",
+            "website": "nba",
+            "screenshot_mode": "fullpage_oversized",
+            "turns": [
+              {
+                "turn_index": 0,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "B",
+                "predicted_letter": "A",
+                "correct": false,
+                "opt_report": {
+                  "images_seen": 1,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 1,
+                  "baseline_tokens": 8495,
+                  "optimized_tokens": 843,
+                  "tokens_saved": 7652,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 177014,
+                "latency_ms": 1314.2,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 3636,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 3,
+                "cost_usd": 0.013692,
+                "ok": true
+              },
+              {
+                "turn_index": 1,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x4977",
+                "expected_letter": "D",
+                "predicted_letter": "D",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 2,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 2,
+                  "baseline_tokens": 16990,
+                  "optimized_tokens": 1686,
+                  "tokens_saved": 15304,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 348676,
+                "latency_ms": 1625.2,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 1016,
+                "cache_read_input_tokens": 3636,
+                "output_tokens": 3,
+                "cost_usd": 0.004958,
+                "ok": true
+              },
+              {
+                "turn_index": 2,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x5207",
+                "expected_letter": "C",
+                "predicted_letter": "B",
+                "correct": false,
+                "opt_report": {
+                  "images_seen": 3,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 3,
+                  "baseline_tokens": 25877,
+                  "optimized_tokens": 2491,
+                  "tokens_saved": 23386,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 536804,
+                "latency_ms": 2498.4,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 993,
+                "cache_read_input_tokens": 4652,
+                "output_tokens": 3,
+                "cost_usd": 0.005176,
+                "ok": true
+              },
+              {
+                "turn_index": 3,
+                "is_verify_duplicate_turn": false,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 4,
+                  "exact_duplicates_removed": 0,
+                  "oversized_resized": 4,
+                  "baseline_tokens": 28770,
+                  "optimized_tokens": 4967,
+                  "tokens_saved": 23803,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 792063,
+                "latency_ms": 2043.9,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 2598,
+                "cache_read_input_tokens": 5645,
+                "output_tokens": 3,
+                "cost_usd": 0.011493,
+                "ok": true
+              },
+              {
+                "turn_index": 4,
+                "is_verify_duplicate_turn": true,
+                "resolution": "1280x1695",
+                "expected_letter": "C",
+                "predicted_letter": "C",
+                "correct": true,
+                "opt_report": {
+                  "images_seen": 5,
+                  "exact_duplicates_removed": 1,
+                  "oversized_resized": 4,
+                  "baseline_tokens": 31663,
+                  "optimized_tokens": 4967,
+                  "tokens_saved": 26696,
+                  "prefix_cache_preserved": true
+                },
+                "payload_bytes": 792433,
+                "latency_ms": 1655.2,
+                "input_tokens": 4,
+                "cache_creation_input_tokens": 79,
+                "cache_read_input_tokens": 8243,
+                "output_tokens": 3,
+                "cost_usd": 0.002826,
+                "ok": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "comparisons": {
+      "headroom_media_vs_raw": {
+        "cost_savings_pct": 29.1,
+        "payload_reduction_pct": 61.4,
+        "cache_write_reduction_pct": 31.3,
+        "latency_reduction_pct": 25.7
+      },
+      "headroom_media_vs_legacy_headroom": {
+        "cost_savings_pct": 46.1,
+        "cache_write_reduction_pct": 54.8,
+        "cache_read_tokens_gained": 43992,
+        "latency_reduction_pct": 14.9
+      }
+    }
+  }
+}

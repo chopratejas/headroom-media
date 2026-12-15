@@ -1,0 +1,1031 @@
+{
+  "benchmark": "headroom-media/docvqa",
+  "timestamp_utc": "2026-12-11T01:10:45.774307+00:00",
+  "headroom_media_version": "0.1.0",
+  "transform_version": "2",
+  "model": "claude-sonnet-5-5",
+  "pricing_usd_per_1m_tokens": {
+    "input": 2.0,
+    "cache_write": 2.5,
+    "cache_read": 0.1,
+    "output": 10.0
+  },
+  "live_spend_usd": 0.2914,
+  "dataset_id": "nielsr/docvqa_1200_examples",
+  "license": "DocVQA (UCSF Industry Documents Library) research benchmark",
+  "summary": {
+    "n": 12,
+    "arms": {
+      "raw": {
+        "requests_ok": 12,
+        "requests_failed": 0,
+        "images_resized": 0,
+        "hits": 12,
+        "accuracy_pct_all": 100.0,
+        "accuracy_ci95_all": [
+          75.7,
+          100.0
+        ],
+        "input_tokens_ok": 57901,
+        "output_tokens_ok": 65,
+        "payload_bytes_all": 4730939,
+        "avg_latency_ms_ok": 1526.9,
+        "cost_usd_ok": 0.1165
+      },
+      "headroom_media": {
+        "requests_ok": 12,
+        "requests_failed": 0,
+        "images_resized": 0,
+        "hits": 12,
+        "accuracy_pct_all": 100.0,
+        "accuracy_ci95_all": [
+          75.7,
+          100.0
+        ],
+        "input_tokens_ok": 57901,
+        "output_tokens_ok": 65,
+        "payload_bytes_all": 4730939,
+        "avg_latency_ms_ok": 1286.2,
+        "cost_usd_ok": 0.1165
+      },
+      "headroom_media_max1568": {
+        "requests_ok": 12,
+        "requests_failed": 0,
+        "images_resized": 12,
+        "hits": 12,
+        "accuracy_pct_all": 100.0,
+        "accuracy_ci95_all": [
+          75.7,
+          100.0
+        ],
+        "input_tokens_ok": 28930,
+        "output_tokens_ok": 63,
+        "payload_bytes_all": 3125711,
+        "avg_latency_ms_ok": 859.8,
+        "cost_usd_ok": 0.0585
+      }
+    },
+    "vs_raw": {
+      "headroom_media": {
+        "paired_n": 12,
+        "raw_hits_paired": 12,
+        "arm_hits_paired": 12,
+        "raw_only_hits": 0,
+        "arm_only_hits": 0,
+        "mcnemar_exact_p": 1.0,
+        "input_token_reduction_pct_paired": 0.0,
+        "payload_reduction_pct_all": 0.0,
+        "raw_failed_arm_ok": 0
+      },
+      "headroom_media_max1568": {
+        "paired_n": 12,
+        "raw_hits_paired": 12,
+        "arm_hits_paired": 12,
+        "raw_only_hits": 0,
+        "arm_only_hits": 0,
+        "mcnemar_exact_p": 1.0,
+        "input_token_reduction_pct_paired": 50.0,
+        "payload_reduction_pct_all": 33.9,
+        "raw_failed_arm_ok": 0
+      }
+    }
+  },
+  "samples": [
+    {
+      "id": "val_9",
+      "resolution": "1750x2270",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "$975.00",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4828,
+          "output_tokens": 6,
+          "cost_usd": 0.009716,
+          "payload_bytes": 403740,
+          "latency_ms": 805.8,
+          "sent_size": [
+            1750,
+            2270
+          ],
+          "processed_size": [
+            1684,
+            2184
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "$975.00",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4828,
+          "output_tokens": 6,
+          "cost_usd": 0.009716,
+          "payload_bytes": 403740,
+          "latency_ms": 678.7,
+          "sent_size": [
+            1750,
+            2270
+          ],
+          "processed_size": [
+            1684,
+            2184
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "$975.00",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2534,
+          "output_tokens": 6,
+          "cost_usd": 0.005128,
+          "payload_bytes": 256376,
+          "latency_ms": 637.5,
+          "sent_size": [
+            1209,
+            1568
+          ],
+          "processed_size": [
+            1209,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_13",
+      "resolution": "1653x2339",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4833,
+          "output_tokens": 3,
+          "cost_usd": 0.009696,
+          "payload_bytes": 484140,
+          "latency_ms": 1998.2,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4833,
+          "output_tokens": 3,
+          "cost_usd": 0.009696,
+          "payload_bytes": 484140,
+          "latency_ms": 1579.0,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2317,
+          "output_tokens": 3,
+          "cost_usd": 0.004664,
+          "payload_bytes": 335900,
+          "latency_ms": 714.8,
+          "sent_size": [
+            1108,
+            1568
+          ],
+          "processed_size": [
+            1108,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_15",
+      "resolution": "1653x2339",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4829,
+          "output_tokens": 3,
+          "cost_usd": 0.009688,
+          "payload_bytes": 484136,
+          "latency_ms": 1257.0,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4829,
+          "output_tokens": 3,
+          "cost_usd": 0.009688,
+          "payload_bytes": 484136,
+          "latency_ms": 657.4,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "2",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2313,
+          "output_tokens": 3,
+          "cost_usd": 0.004656,
+          "payload_bytes": 335896,
+          "latency_ms": 1333.5,
+          "sent_size": [
+            1108,
+            1568
+          ],
+          "processed_size": [
+            1108,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_16",
+      "resolution": "1653x2339",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4842,
+          "output_tokens": 3,
+          "cost_usd": 0.009714,
+          "payload_bytes": 484174,
+          "latency_ms": 1945.6,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4842,
+          "output_tokens": 3,
+          "cost_usd": 0.009714,
+          "payload_bytes": 484174,
+          "latency_ms": 1515.3,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2326,
+          "output_tokens": 3,
+          "cost_usd": 0.004682,
+          "payload_bytes": 335934,
+          "latency_ms": 1402.4,
+          "sent_size": [
+            1108,
+            1568
+          ],
+          "processed_size": [
+            1108,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_17",
+      "resolution": "1653x2339",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4837,
+          "output_tokens": 3,
+          "cost_usd": 0.009704,
+          "payload_bytes": 484168,
+          "latency_ms": 2561.8,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4837,
+          "output_tokens": 3,
+          "cost_usd": 0.009704,
+          "payload_bytes": 484168,
+          "latency_ms": 1753.8,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "6",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2321,
+          "output_tokens": 3,
+          "cost_usd": 0.004672,
+          "payload_bytes": 335928,
+          "latency_ms": 990.1,
+          "sent_size": [
+            1108,
+            1568
+          ],
+          "processed_size": [
+            1108,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_19",
+      "resolution": "1653x2339",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "3",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4834,
+          "output_tokens": 3,
+          "cost_usd": 0.009698,
+          "payload_bytes": 484144,
+          "latency_ms": 1214.1,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "3",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4834,
+          "output_tokens": 3,
+          "cost_usd": 0.009698,
+          "payload_bytes": 484144,
+          "latency_ms": 803.1,
+          "sent_size": [
+            1653,
+            2339
+          ],
+          "processed_size": [
+            1623,
+            2296
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "3",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2318,
+          "output_tokens": 3,
+          "cost_usd": 0.004666,
+          "payload_bytes": 335904,
+          "latency_ms": 629.4,
+          "sent_size": [
+            1108,
+            1568
+          ],
+          "processed_size": [
+            1108,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_24",
+      "resolution": "2156x1695",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "As competitor's joined the price war",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4768,
+          "output_tokens": 12,
+          "cost_usd": 0.009656,
+          "payload_bytes": 164323,
+          "latency_ms": 873.6,
+          "sent_size": [
+            2156,
+            1695
+          ],
+          "processed_size": [
+            2156,
+            1695
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "As competitor's joined the price war",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4768,
+          "output_tokens": 12,
+          "cost_usd": 0.009656,
+          "payload_bytes": 164323,
+          "latency_ms": 615.1,
+          "sent_size": [
+            2156,
+            1695
+          ],
+          "processed_size": [
+            2156,
+            1695
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "As competitor's joined the price war",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2591,
+          "output_tokens": 12,
+          "cost_usd": 0.005302,
+          "payload_bytes": 98519,
+          "latency_ms": 1212.7,
+          "sent_size": [
+            1568,
+            1233
+          ],
+          "processed_size": [
+            1568,
+            1233
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_25",
+      "resolution": "1679x2340",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "82.85%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4847,
+          "output_tokens": 6,
+          "cost_usd": 0.009754,
+          "payload_bytes": 429356,
+          "latency_ms": 1903.4,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "82.85%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4847,
+          "output_tokens": 6,
+          "cost_usd": 0.009754,
+          "payload_bytes": 429356,
+          "latency_ms": 1771.7,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "82.85%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2364,
+          "output_tokens": 6,
+          "cost_usd": 0.004788,
+          "payload_bytes": 265736,
+          "latency_ms": 541.4,
+          "sent_size": [
+            1125,
+            1568
+          ],
+          "processed_size": [
+            1125,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_26",
+      "resolution": "1679x2340",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "20.77%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4849,
+          "output_tokens": 6,
+          "cost_usd": 0.009758,
+          "payload_bytes": 429363,
+          "latency_ms": 703.2,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "20.77%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4849,
+          "output_tokens": 6,
+          "cost_usd": 0.009758,
+          "payload_bytes": 429363,
+          "latency_ms": 877.4,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "20.77%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2366,
+          "output_tokens": 6,
+          "cost_usd": 0.004792,
+          "payload_bytes": 265743,
+          "latency_ms": 921.3,
+          "sent_size": [
+            1125,
+            1568
+          ],
+          "processed_size": [
+            1125,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_27",
+      "resolution": "1679x2340",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "(17.15%)",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4850,
+          "output_tokens": 8,
+          "cost_usd": 0.00978,
+          "payload_bytes": 429364,
+          "latency_ms": 1476.7,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "(17.15%)",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4850,
+          "output_tokens": 8,
+          "cost_usd": 0.00978,
+          "payload_bytes": 429364,
+          "latency_ms": 1728.4,
+          "sent_size": [
+            1679,
+            2340
+          ],
+          "processed_size": [
+            1627,
+            2268
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "17.15%",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2367,
+          "output_tokens": 6,
+          "cost_usd": 0.004794,
+          "payload_bytes": 265744,
+          "latency_ms": 733.6,
+          "sent_size": [
+            1125,
+            1568
+          ],
+          "processed_size": [
+            1125,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_28",
+      "resolution": "1695x2200",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "A. C. Monk",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4822,
+          "output_tokens": 9,
+          "cost_usd": 0.009734,
+          "payload_bytes": 289708,
+          "latency_ms": 2106.8,
+          "sent_size": [
+            1695,
+            2200
+          ],
+          "processed_size": [
+            1683,
+            2184
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "A. C. Monk",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4822,
+          "output_tokens": 9,
+          "cost_usd": 0.009734,
+          "payload_bytes": 289708,
+          "latency_ms": 1778.1,
+          "sent_size": [
+            1695,
+            2200
+          ],
+          "processed_size": [
+            1683,
+            2184
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "A. C. Monk",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2528,
+          "output_tokens": 9,
+          "cost_usd": 0.005146,
+          "payload_bytes": 195512,
+          "latency_ms": 574.0,
+          "sent_size": [
+            1208,
+            1568
+          ],
+          "processed_size": [
+            1208,
+            1568
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "val_29",
+      "resolution": "2156x1695",
+      "arms": {
+        "raw": {
+          "ok": true,
+          "status_code": 200,
+          "text": "31",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4762,
+          "output_tokens": 3,
+          "cost_usd": 0.009554,
+          "payload_bytes": 164323,
+          "latency_ms": 1476.9,
+          "sent_size": [
+            2156,
+            1695
+          ],
+          "processed_size": [
+            2156,
+            1695
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media": {
+          "ok": true,
+          "status_code": 200,
+          "text": "31",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 4762,
+          "output_tokens": 3,
+          "cost_usd": 0.009554,
+          "payload_bytes": 164323,
+          "latency_ms": 1676.4,
+          "sent_size": [
+            2156,
+            1695
+          ],
+          "processed_size": [
+            2156,
+            1695
+          ],
+          "resized": 0,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        },
+        "headroom_media_max1568": {
+          "ok": true,
+          "status_code": 200,
+          "text": "31",
+          "stop_reason": "end_turn",
+          "input_tokens_billed": 2585,
+          "output_tokens": 3,
+          "cost_usd": 0.0052,
+          "payload_bytes": 98519,
+          "latency_ms": 626.6,
+          "sent_size": [
+            1568,
+            1233
+          ],
+          "processed_size": [
+            1568,
+            1233
+          ],
+          "resized": 1,
+          "score": {
+            "exact_match": true,
+            "anls": 1.0
+          }
+        }
+      }
+    }
+  ]
+}
